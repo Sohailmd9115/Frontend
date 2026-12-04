@@ -1,0 +1,51 @@
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-light: #eef2ff;
+  --accent: #6366f1;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --sidebar: #0f172a;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --disabled: #94a3b8;
+
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #0284c7;
+
+  /* Small-text variants from the design system (section 04) */
+  --success-text: #15803d;
+  --warning-text: #92400e;
+  --error-text: #b91c1c;
+  --info-text: #0369a1;
+
+  /* Light status backgrounds (not in the design doc, derived) */
+  --success-bg: #f0fdf4;
+  --warning-bg: #fffbeb;
+  --error-bg: #fef2f2;
+  --info-bg: #f0f9ff;
+}
+
+[data-role='master'] {
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --primary-light: #f5f3ff;
+  --sidebar: #1e1b4b;
+}
+
+[data-role='super-admin'] {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #eff6ff;
+  --sidebar: #172554;
+}
+
+[data-role='admin'] {
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-light: #f0fdfa;
+  --sidebar: #134e4a;
+}
