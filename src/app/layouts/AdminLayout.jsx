@@ -1,4 +1,58 @@
+import { useEffect, useState } from 'react';
+import { Link, Outlet } from 'react-router-dom';
+import { LogOut, Menu } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthContext';
+import { ROLE_CONFIG } from '@/utils/roles';
+import Sidebar from './Sidebar';
+import { SIDEBAR_BY_ROLE } from './sidebarItems';
+
 // Sidebar + header shell for Master Admin, Super Admin and Admin (menu depends on role).
 export default function AdminLayout() {
-  return null;
+  const { user } = useAuth();
+  const role = ROLE_CONFIG[user.role];
+  const menu = SIDEBAR_BY_ROLE[user.role];
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  return (
+    <div data-role={role.theme} className="min-h-screen bg-canvas">
+      <Sidebar title={menu.title} items={menu.items} open={open} onClose={() => setOpen(false)} />
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-surface px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={open}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm text-ink-soft sm:inline">{user.full_name}</span>
+            <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary">
+              {role.label}
+            </span>
+            <Link
+              to="/logout"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-500 px-3 text-sm font-medium text-ink hover:bg-canvas"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sign out
+            </Link>
+          </div>
+        </header>
+
+        <Outlet />
+      </div>
+    </div>
+  );
 }
