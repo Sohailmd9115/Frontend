@@ -1,0 +1,89 @@
+/* ---------- 3D animation helpers ---------- */
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem; /* keeps anchored sections clear of the sticky navbar */
+}
+
+/* Scroll reveal: card swings up from the back */
+.reveal-3d {
+  opacity: 0;
+  transform: perspective(900px) rotateX(18deg) translateY(24px) translateZ(-40px);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal-3d.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero entrance: swings in from the side */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-18deg) translateZ(-60px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) translateZ(0);
+  }
+}
+.animate-hero-in {
+  animation: hero-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Idle floating motion */
+@keyframes float-3d {
+  0%,
+  100% {
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg);
+  }
+  50% {
+    transform: perspective(1000px) translate3d(0, -10px, 20px) rotateX(2deg) rotateY(-3deg);
+  }
+}
+.animate-float-3d {
+  animation: float-3d 6s ease-in-out infinite;
+}
+
+/* Navbar links: small flip on hover */
+.nav-link-3d {
+  display: inline-block;
+  transition: transform 0.25s ease, color 0.25s ease;
+  transform-origin: 50% 100%;
+}
+.nav-link-3d:hover {
+  transform: perspective(400px) rotateX(-14deg) translateZ(6px);
+}
+
+/* Mobile menu: folds down from the navbar */
+.menu-3d {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: top center;
+  transform: perspective(800px) rotateX(-90deg);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.35s ease,
+    visibility 0s linear 0.35s;
+}
+.menu-3d.open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: perspective(800px) rotateX(0deg);
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-3d {
+    animation: none;
+  }
+}
