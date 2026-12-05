@@ -1,0 +1,80 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+  <title id="title">HireIQ logo</title>
+  <desc id="desc">A futuristic H monogram with an orbiting AI signal and HireIQ wordmark.</desc>
+
+  <defs>
+    <linearGradient id="blue" x1="30" y1="20" x2="210" y2="210" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#61E7FF"/>
+      <stop offset=".48" stop-color="#398BFF"/>
+      <stop offset="1" stop-color="#745BFF"/>
+    </linearGradient>
+
+    <linearGradient id="word" x1="300" y1="90" x2="720" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="1" stop-color="#C9D8F2"/>
+    </linearGradient>
+
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- H monogram -->
+  <g transform="translate(34 24)">
+    <path d="M42 174V50Q42 36 56 36H74Q88 36 88 50V91H154V50Q154 36 168 36H186Q200 36 200 50V174Q200 188 186 188H168Q154 188 154 174V128H88V174Q88 188 74 188H56Q42 188 42 174Z"
+      fill="url(#blue)"/>
+
+    <path d="M88 109H154"
+      stroke="#EAFBFF"
+      stroke-width="8"
+      stroke-linecap="round"/>
+
+    <!-- Orbit -->
+    <path d="M25 155C8 113 20 65 55 34C90 3 141 -3 181 19"
+      fill="none"
+      stroke="url(#blue)"
+      stroke-width="5"
+      stroke-linecap="round"
+      opacity=".65"/>
+
+    <path d="M176 18L197 13L190 34"
+      fill="none"
+      stroke="#61E7FF"
+      stroke-width="5"
+      stroke-linecap="round"
+      stroke-linejoin="round"/>
+
+    <circle cx="205" cy="47" r="7"
+      fill="#61E7FF"
+      filter="url(#glow)"/>
+
+    <!-- AI spark -->
+    <path d="M214 74L221 88L236 95L221 102L214 117L207 102L192 95L207 88Z"
+      fill="#61E7FF"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g font-family="Inter, Avenir Next, Segoe UI, Arial, sans-serif"
+     font-weight="750"
+     letter-spacing="-3">
+
+    <text x="300" y="153" font-size="91" fill="url(#word)">Hire</text>
+    <text x="493" y="153" font-size="91" fill="#55BFFF">IQ</text>
+  </g>
+
+  <!-- Tagline -->
+  <text x="305" y="194"
+        font-family="Inter, Avenir Next, Segoe UI, Arial, sans-serif"
+        font-size="17"
+        font-weight="600"
+        letter-spacing="5.2"
+        fill="#8FA7C8">
+    INTELLIGENCE MEETS HIRING
+  </text>
+</svg>
+

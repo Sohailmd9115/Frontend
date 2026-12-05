@@ -1,0 +1,151 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Coins, UserCog, Users } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthContext';
+import { useDashboard } from '@/api/super-admin.hooks';
+import { daysUntil, formatDate, formatNumber, percent } from '@/utils/formatters';
+import { Card, DetailList, Page, PageHeader, ProgressBar, StatCard, StatusBadge } from '../components/ui';
+import { QueryBoundary, StatsSkeleton } from '../components/feedback';
+
+const QUICK_LINKS = [
+  { label: 'Manage admins', to: '/super-admin/admins' },
+  { label: 'Review candidate results', to: '/super-admin/candidates' },
+  { label: 'Billing & plans', to: '/super-admin/billing' },
+  { label: 'Usage & payments', to: '/super-admin/usage' },
+];
+
+function renewalHint(expiresAt) {
+  const days = daysUntil(expiresAt);
+  if (days == null) return null;
+  if (days < 0) return 'Expired';
+  return days === 0 ? 'Expires today' : `Expires in ${days} day${days === 1 ? '' : 's'}`;
+}
+
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const query = useDashboard();
+  const firstName = user.full_name.split(' ')[0];
+  const companyName = query.data?.data.company.name;
+
+  return (
+    <Page>
+      <PageHeader
+        title="Company dashboard"
+        subtitle={`Welcome back, ${firstName}.${companyName ? ` Showing data for ${companyName}.` : ''}`}
+      />
+
+      <div className="mt-6">
+        <QueryBoundary query={query} skeleton={<StatsSkeleton />}>
+          {(d) => {
+            const { interviews, credits, subscription, company } = d;
+            const otherInterviews = Math.max(
+              0,
+              interviews.total - interviews.completed - interviews.ongoing
+            );
+            const creditsUsed = credits.total - credits.remaining;
+
+            return (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <StatCard label="Admins" value={formatNumber(d.admins)} Icon={UserCog} />
+                  <StatCard label="Candidates" value={formatNumber(d.candidates)} Icon={Users} />
+                  <StatCard
+                    label="Interviews completed"
+                    value={formatNumber(interviews.completed)}
+                    hint={`${percent(interviews.completed, interviews.total)}% of ${formatNumber(interviews.total)} total`}
+                    Icon={CheckCircle2}
+                  />
+                  <StatCard
+                    label="Credits remaining"
+                    value={formatNumber(credits.remaining)}
+                    hint={`of ${formatNumber(credits.total)} credits`}
+                    Icon={Coins}
+                  />
+                </div>
+
+                <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                  <Card title="Interviews" className="lg:col-span-2">
+                    <div className="space-y-5">
+                      <ProgressBar
+                        label="Completed"
+                        value={interviews.completed}
+                        total={interviews.total}
+                        barClass="bg-success"
+                      />
+                      <ProgressBar
+                        label="Ongoing"
+                        value={interviews.ongoing}
+                        total={interviews.total}
+                        barClass="bg-info"
+                      />
+                      <ProgressBar
+                        label="Other (scheduled, cancelled, failed)"
+                        value={otherInterviews}
+                        total={interviews.total}
+                        barClass="bg-disabled"
+                      />
+                    </div>
+                    <p className="mt-5 text-sm text-ink-soft">
+                      {formatNumber(interviews.total)} interviews in total
+                    </p>
+                  </Card>
+
+                  <Card title="Credits">
+                    <p className="text-[28px] font-bold text-ink">{formatNumber(credits.remaining)}</p>
+                    <p className="mb-5 text-sm text-ink-soft">credits remaining</p>
+                    <ProgressBar
+                      label="Used"
+                      value={creditsUsed}
+                      total={credits.total}
+                      valueText={`${formatNumber(creditsUsed)} / ${formatNumber(credits.total)}`}
+                    />
+                  </Card>
+                </div>
+
+                <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                  <Card title="Company">
+                    <DetailList
+                      items={[
+                        { label: 'Name', value: company.name },
+                        { label: 'Email', value: company.email },
+                        { label: 'Status', value: <StatusBadge status={company.status} /> },
+                      ]}
+                    />
+                  </Card>
+
+                  <Card title="Subscription">
+                    <DetailList
+                      items={[
+                        { label: 'Plan', value: subscription.plan },
+                        { label: 'Status', value: <StatusBadge status={subscription.status} /> },
+                        { label: 'Expires', value: formatDate(subscription.expires_at) },
+                      ]}
+                    />
+                    {renewalHint(subscription.expires_at) && (
+                      <p className="mt-3 text-xs text-ink-soft">{renewalHint(subscription.expires_at)}</p>
+                    )}
+                  </Card>
+
+                  <Card title="Quick links">
+                    <ul className="divide-y divide-line">
+                      {QUICK_LINKS.map(({ label, to }) => (
+                        <li key={to}>
+                          <Link
+                            to={to}
+                            className="flex items-center justify-between py-3 text-sm font-medium text-ink hover:text-primary"
+                          >
+                            {label}
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                </div>
+              </>
+            );
+          }}
+        </QueryBoundary>
+      </div>
+    </Page>
+  );
+}
