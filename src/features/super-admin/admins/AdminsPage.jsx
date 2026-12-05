@@ -15,7 +15,8 @@ import AdminDetailModal from './AdminDetailModal';
 const PAGE_SIZE = 10;
 const ACTION = 'text-sm font-medium hover:underline';
 
-export default function AdminsPage() {
+export default function AdminsPage() { 
+  
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
