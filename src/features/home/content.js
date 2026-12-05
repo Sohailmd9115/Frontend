@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 // Replace with your real demo-booking link (Calendly, a form page, etc.).
-export const BOOK_DEMO_HREF = 'mailto:hello@hireiq.example?subject=HireIQ%20demo%20request';
+export const BOOK_DEMO_HREF = 'https://mail.google.com/mail/?view=cm&to=ops@arahinfotech.net&su=HireIQ%20demo%20request';
 
 export const NAV = [
   { label: 'Platform', href: '#platform' },

@@ -27,6 +27,8 @@ export default function Hero() {
           <div className="mt-8 flex flex-wrap gap-3">
             <a
               href={BOOK_DEMO_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-medium text-white hover:bg-primary-hover"
             >
               Book a live demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
