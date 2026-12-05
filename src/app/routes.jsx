@@ -35,7 +35,7 @@ const portal = (role, path) => ({
 });
 
 export const router = createBrowserRouter([
-  { path: '/', element: <HomePage /> },
+  { path: '/', element: <PublicOnly><HomePage /></PublicOnly> },
   {
     path: '/login',
     element: (

@@ -1,0 +1,113 @@
+/* 3D and motion helpers for the home page. Classes are prefixed h3d- to avoid clashes. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+section[id] { scroll-margin-top: 80px; }
+
+/* ---------- Hero scene ---------- */
+.h3d-stage { perspective: 1400px; }
+.h3d-sway,
+.h3d-scene,
+.h3d-card { transform-style: preserve-3d; }
+
+.h3d-sway { animation: h3d-sway 10s ease-in-out infinite alternate; }
+@keyframes h3d-sway {
+  from { transform: rotateY(-6deg) rotateX(3deg); }
+  to   { transform: rotateY(6deg) rotateX(-2deg); }
+}
+
+.h3d-scene {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+
+.h3d-rings {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(-140px);
+  transform-style: flat;
+  perspective: 900px;
+  pointer-events: none;
+}
+.h3d-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 9999px;
+  border: 1px solid rgba(165, 180, 252, 0.3);
+  pointer-events: none;
+}
+.h3d-ring-a {
+  width: 124%;
+  aspect-ratio: 1;
+  margin-left: -62%;
+  margin-top: -62%;
+  animation: h3d-orbit-a 26s linear infinite;
+}
+.h3d-ring-b {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-left: -50%;
+  margin-top: -50%;
+  border-color: rgba(56, 189, 248, 0.28);
+  animation: h3d-orbit-b 34s linear infinite reverse;
+}
+@keyframes h3d-orbit-a {
+  from { transform: rotateX(72deg) rotateZ(0deg); }
+  to   { transform: rotateX(72deg) rotateZ(360deg); }
+}
+@keyframes h3d-orbit-b {
+  from { transform: rotateX(62deg) rotateY(16deg) rotateZ(0deg); }
+  to   { transform: rotateX(62deg) rotateY(16deg) rotateZ(360deg); }
+}
+
+.h3d-float { animation: h3d-float 5s ease-in-out infinite alternate; }
+.h3d-float-slow { animation-duration: 6.5s; animation-delay: -2s; }
+@keyframes h3d-float {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-10px); }
+}
+
+.h3d-bar {
+  width: 4px;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: h3d-wave 1.3s ease-in-out infinite;
+}
+@keyframes h3d-wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50%      { transform: scaleY(1); }
+}
+
+/* ---------- Hover tilt ---------- */
+.h3d-tilt {
+  transition: transform 0.25s ease-out, box-shadow 0.25s ease-out;
+  will-change: transform;
+}
+
+/* ---------- Scroll reveal ---------- */
+.h3d-reveal {
+  opacity: 0;
+  transform: perspective(900px) rotateX(-16deg) translateY(28px);
+  transform-origin: 50% 100%;
+  transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.h3d-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- FAQ ---------- */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+.h3d-chevron { transition: transform 0.2s ease; }
+details[open] > summary .h3d-chevron { transform: rotate(180deg); }
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .h3d-sway, .h3d-ring, .h3d-float, .h3d-bar { animation: none; }
+  .h3d-scene, .h3d-tilt, .h3d-chevron { transition: none; }
+  .h3d-reveal { opacity: 1; transform: none; transition: none; }
+}
