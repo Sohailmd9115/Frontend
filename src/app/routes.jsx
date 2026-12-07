@@ -7,6 +7,16 @@ import HomePage from '@/features/home/HomePage';
 import LoginPage from '@/features/auth/pages/LoginPage';
 import LogoutPage from '@/features/auth/pages/LogoutPage';
 import DashboardPage from '@/features/dashboard/DashboardPage';
+import MasterDashboardPage from '@/features/master/dashboard/DashboardPage';
+import CompaniesPage from '@/features/master/companies/CompaniesPage';
+import SuperAdminsPage from '@/features/master/super-admins/SuperAdminsPage';
+import SubscriptionsPage from '@/features/master/subscriptions/SubscriptionsPage';
+import PlansPage from '@/features/master/plans/PlansPage';
+import PaymentsPage from '@/features/master/payments/PaymentsPage';
+import CreditsPage from '@/features/master/credits/CreditsPage';
+import AiCallsPage from '@/features/master/ai-calls/AiCallsPage';
+import ReportsPage from '@/features/master/reports/ReportsPage';
+import AuditLogsPage from '@/features/master/audit-logs/AuditLogsPage';
 import SuperAdminDashboardPage from '@/features/super-admin/dashboard/DashboardPage';
 import AdminsPage from '@/features/super-admin/admins/AdminsPage';
 import CandidatesPage from '@/features/super-admin/candidates/CandidatesPage';
@@ -23,8 +33,19 @@ const ComingSoonPage = () => (
   </main>
 );
 
-// Master Admin and Admin still use the shared demo dashboard until their own pages are built.
-const sharedChildren = [{ path: 'dashboard', element: <DashboardPage /> }];
+// Master Admin pages
+const masterAdminChildren = [
+  { path: 'dashboard', element: <MasterDashboardPage /> },
+  { path: 'companies', element: <CompaniesPage /> },
+  { path: 'super-admins', element: <SuperAdminsPage /> },
+  { path: 'subscriptions', element: <SubscriptionsPage /> },
+  { path: 'plans', element: <PlansPage /> },
+  { path: 'payments', element: <PaymentsPage /> },
+  { path: 'credits', element: <CreditsPage /> },
+  { path: 'ai-calls', element: <AiCallsPage /> },
+  { path: 'reports', element: <ReportsPage /> },
+  { path: 'audit-logs', element: <AuditLogsPage /> },
+];
 
 // Super Admin pages (sidebar paths live in layouts/sidebarItems.js).
 const superAdminChildren = [
@@ -37,7 +58,7 @@ const superAdminChildren = [
 ];
 
 // One guarded portal per role: the sidebar layout wraps every page inside it.
-const portal = (role, path, pages = sharedChildren) => ({
+const portal = (role, path, pages = masterAdminChildren) => ({
   path,
   element: (
     <RequireAuth>
@@ -65,7 +86,7 @@ export const router = createBrowserRouter([
   },
   { path: '/logout', element: <LogoutPage /> },
 
-  portal('MASTER_ADMIN', '/master'),
+  portal('MASTER_ADMIN', '/master', masterAdminChildren),
   portal('SUPER_ADMIN', '/super-admin', superAdminChildren),
   portal('ADMIN', '/admin'),
 
