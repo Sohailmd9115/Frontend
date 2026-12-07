@@ -1,0 +1,88 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { superAdminApi as api } from './super-admin.api';
+
+// React Query hooks for every Super Admin endpoint. Each query resolves to { data, meta }.
+const ROOT = 'super-admin';
+
+// ----- Dashboard -----
+export const useDashboard = () =>
+  useQuery({ queryKey: [ROOT, 'dashboard'], queryFn: api.getDashboard });
+
+// ----- Admins -----
+export const useAdmins = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'admins', params],
+    queryFn: () => api.listAdmins(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAdmin = (userId) =>
+  useQuery({
+    queryKey: [ROOT, 'admin', userId],
+    queryFn: () => api.getAdmin(userId),
+    enabled: Boolean(userId),
+  });
+
+function useAdminMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'admins'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'admin'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
+    },
+  });
+}
+
+export const useCreateAdmin = () => useAdminMutation((body) => api.createAdmin(body));
+export const useUpdateAdmin = () =>
+  useAdminMutation(({ userId, ...body }) => api.updateAdmin(userId, body));
+export const useSetAdminStatus = () =>
+  useAdminMutation(({ userId, ...body }) => api.setAdminStatus(userId, body));
+
+// ----- Candidate results -----
+export const useCandidates = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'candidates', params],
+    queryFn: () => api.listCandidates(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useCandidate = (candidateJobId) =>
+  useQuery({
+    queryKey: [ROOT, 'candidate', candidateJobId],
+    queryFn: () => api.getCandidate(candidateJobId),
+    enabled: Boolean(candidateJobId),
+  });
+
+export function useSetCandidateDecision() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ candidateJobId, ...body }) => api.setCandidateDecision(candidateJobId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'candidates'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'candidate'] });
+    },
+  });
+}
+
+// ----- Billing & plans -----
+export const useBillingOverview = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'overview'], queryFn: api.getBillingOverview });
+
+export const usePlans = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'plans'], queryFn: api.getPlans });
+
+export const useSubscription = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'subscription'], queryFn: api.getSubscription });
+
+export const usePayments = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'billing', 'payments', params],
+    queryFn: () => api.getPayments(params),
+    placeholderData: keepPreviousData,
+  });
+
+// ----- Usage -----
+export const useUsage = () => useQuery({ queryKey: [ROOT, 'usage'], queryFn: api.getUsage });

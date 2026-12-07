@@ -1,0 +1,43 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="128"
+     height="128"
+     viewBox="0 0 128 128"
+     role="img"
+     aria-labelledby="title">
+
+  <title id="title">HireIQ</title>
+
+  <defs>
+    <linearGradient id="g"
+      x1="18" y1="12"
+      x2="110" y2="116"
+      gradientUnits="userSpaceOnUse">
+
+      <stop stop-color="#61E7FF"/>
+      <stop offset=".5" stop-color="#398BFF"/>
+      <stop offset="1" stop-color="#745BFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect x="4" y="4"
+        width="120" height="120"
+        rx="29"
+        fill="#101D35"/>
+
+  <!-- H monogram -->
+  <path d="M28 94V34Q28 27 35 27H43Q50 27 50 34V53H78V34Q78 27 85 27H93Q100 27 100 34V94Q100 101 93 101H85Q78 101 78 94V73H50V94Q50 101 43 101H35Q28 101 28 94Z"
+        fill="url(#g)"/>
+
+  <!-- Connecting line -->
+  <path d="M50 63H78"
+        stroke="#F0FCFF"
+        stroke-width="5"
+        stroke-linecap="round"/>
+
+  <!-- AI spark -->
+  <path d="M88 18L93 8L98 18L108 23L98 28L93 38L88 28L78 23Z"
+        fill="#61E7FF"/>
+
+</svg>
