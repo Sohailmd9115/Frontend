@@ -1,15 +1,48 @@
-import { Check, Coins, CreditCard, FileText, TrendingUp } from 'lucide-react';
-import { useBillingOverview, usePlans, useSubscription } from '@/api/super-admin.hooks';
+import { useState } from 'react';
+import { AlertCircle, Check, Coins, CreditCard, FileText, TrendingUp } from 'lucide-react';
+import Button from '@/components/ui/Button';
+import { useAuth } from '@/features/auth/AuthContext';
+import { apiErrorMessage } from '@/api/super-admin.api';
+import {
+  useBillingOverview,
+  useCancelSubscription,
+  useCreatePayment,
+  useCreateSubscription,
+  usePayments,
+  usePlans,
+  useSubscriptions,
+  useVerifyPayment,
+} from '@/api/super-admin.hooks';
 import { formatCurrency, formatDate, formatNumber, titleCase } from '@/utils/formatters';
-import { Card, DetailList, Page, PageHeader, ProgressBar, StatCard, StatusBadge, TD, TH } from '../components/ui';
-import { BlockSkeleton, EmptyState, QueryBoundary, StatsSkeleton } from '../components/feedback';
+import { Card, DetailList, Page, PageHeader, Select, StatCard, StatusBadge, TD, TH } from '../components/ui';
+import { BlockSkeleton, EmptyState, NoticeBanner, QueryBoundary, StatsSkeleton, useNotice } from '../components/feedback';
 
 const PERIOD = { MONTHLY: 'month', QUARTERLY: 'quarter', YEARLY: 'year' };
+const PAYMENT_METHODS = ['UPI', 'CARD', 'NET_BANKING', 'BANK_TRANSFER'];
+const LIVE_STATES = ['ACTIVE', 'PENDING_PAYMENT'];
 
 // The analytics response has no currency field, so amounts use this one.
 const DEFAULT_CURRENCY = 'INR';
 
-function PlanCard({ plan, isCurrent }) {
+const date = (value) => (value ? formatDate(value) : '—');
+
+function ActionError({ message }) {
+  if (!message) return null;
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-lg bg-error-bg px-3 py-2.5 text-sm text-error-text">
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      {message}
+    </div>
+  );
+}
+
+function PlanCard({ plan, isCurrent, canSubscribe, subscribing, onSubscribe }) {
+  const credits = plan.credits_per_cycle ?? plan.credit_limit;
+  const features = Array.isArray(plan.features) ? plan.features : [];
+  const period = plan.billing_period
+    ? PERIOD[plan.billing_period] ?? titleCase(plan.billing_period).toLowerCase()
+    : null;
+
   return (
     <div
       className={`flex flex-col rounded-card border bg-surface p-6 ${
@@ -25,38 +58,211 @@ function PlanCard({ plan, isCurrent }) {
         )}
       </div>
       <p className="mt-3 text-[28px] font-bold text-ink">
-        {formatCurrency(plan.price, plan.currency)}
-        <span className="text-sm font-normal text-ink-soft">
-          {' '}
-          / {PERIOD[plan.billing_period] ?? titleCase(plan.billing_period).toLowerCase()}
-        </span>
+        {formatCurrency(plan.price, plan.currency ?? DEFAULT_CURRENCY)}
+        {period && <span className="text-sm font-normal text-ink-soft"> / {period}</span>}
       </p>
-      <p className="mt-1 text-sm text-ink-soft">{formatNumber(plan.credit_limit)} credits included</p>
-      <ul className="mt-4 space-y-2 border-t border-line pt-4">
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-center gap-2 text-sm text-ink">
-            <Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            {titleCase(feature)}
-          </li>
-        ))}
-      </ul>
+      {credits != null && (
+        <p className="mt-1 text-sm text-ink-soft">{formatNumber(credits)} credits included</p>
+      )}
+      {features.length > 0 && (
+        <ul className="mt-4 space-y-2 border-t border-line pt-4">
+          {features.map((feature) => (
+            <li key={feature} className="flex items-center gap-2 text-sm text-ink">
+              <Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              {titleCase(feature)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canSubscribe && (
+        <Button className="mt-5 w-full" loading={subscribing} onClick={() => onSubscribe(plan.id)}>
+          Subscribe
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function PaymentActions({ subscription, pendingPayment, onDone }) {
+  const [method, setMethod] = useState('UPI');
+  const [error, setError] = useState(null);
+  const create = useCreatePayment();
+  const verify = useVerifyPayment();
+
+  const run = async (fn, message) => {
+    setError(null);
+    try {
+      await fn();
+      onDone(message);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    }
+  };
+
+  if (!pendingPayment) {
+    return (
+      <div className="mt-5 space-y-4 border-t border-line pt-5">
+        <ActionError message={error} />
+        <p className="text-sm text-ink-soft">This subscription is waiting for payment.</p>
+        <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
+          {PAYMENT_METHODS.map((m) => (
+            <option key={m} value={m}>
+              {titleCase(m)}
+            </option>
+          ))}
+        </Select>
+        <Button
+          className="w-full"
+          loading={create.isPending}
+          onClick={() =>
+            run(
+              () => create.mutateAsync({ subscription_id: subscription.id, payment_method: method }),
+              'Payment created. Verify it to activate the subscription.'
+            )
+          }
+        >
+          Create payment
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-5 space-y-4 border-t border-line pt-5">
+      <ActionError message={error} />
+      <p className="text-sm text-ink">
+        Pending payment of{' '}
+        <span className="font-semibold">
+          {formatCurrency(pendingPayment.amount, pendingPayment.currency ?? DEFAULT_CURRENCY)}
+        </span>
+        {pendingPayment.payment_method ? ` via ${titleCase(pendingPayment.payment_method)}` : ''}.
+      </p>
+      <div className="flex gap-3">
+        <Button
+          className="flex-1"
+          loading={verify.isPending}
+          onClick={() =>
+            run(
+              () => verify.mutateAsync({ paymentId: pendingPayment.id, status: 'SUCCESS' }),
+              'Payment verified. Subscription is now active.'
+            )
+          }
+        >
+          Mark as paid
+        </Button>
+        <Button
+          variant="secondary"
+          className="flex-1"
+          disabled={verify.isPending}
+          onClick={() =>
+            run(
+              () =>
+                verify.mutateAsync({
+                  paymentId: pendingPayment.id,
+                  status: 'FAILED',
+                  failure_reason: 'Marked as failed by super admin',
+                }),
+              'Payment marked as failed.'
+            )
+          }
+        >
+          Mark as failed
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CancelAction({ subscription, onDone }) {
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState(null);
+  const mutation = useCancelSubscription();
+
+  const cancel = async () => {
+    setError(null);
+    try {
+      await mutation.mutateAsync({ subscriptionId: subscription.id });
+      setConfirming(false);
+      onDone('Subscription cancelled.');
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    }
+  };
+
+  return (
+    <div className="mt-5 space-y-3 border-t border-line pt-5">
+      <ActionError message={error} />
+      {confirming ? (
+        <>
+          <p className="text-sm text-ink">
+            Cancel this subscription now? Credits already granted are kept.
+          </p>
+          <div className="flex gap-3">
+            <Button className="flex-1" loading={mutation.isPending} onClick={cancel}>
+              Yes, cancel
+            </Button>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              disabled={mutation.isPending}
+              onClick={() => setConfirming(false)}
+            >
+              Keep it
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button variant="secondary" className="w-full" onClick={() => setConfirming(true)}>
+          Cancel subscription
+        </Button>
+      )}
     </div>
   );
 }
 
 export default function BillingPage() {
+  const { user } = useAuth();
+  const isSuperAdmin = user.role === 'SUPER_ADMIN';
+
   const overview = useBillingOverview();
   const plans = usePlans();
-  const subscription = useSubscription();
-  const currentPlanName = subscription.data?.data?.current?.plan_name;
+  const subscriptions = useSubscriptions();
+  const payments = usePayments();
+  const createSubscription = useCreateSubscription();
+  const [notice, showNotice] = useNotice();
+  const [subscribeError, setSubscribeError] = useState(null);
+
+  const plansList = plans.data?.data ?? [];
+  const plansById = Object.fromEntries(plansList.map((p) => [p.id, p]));
+  const subs = subscriptions.data?.data ?? [];
+  const current = subs.find((s) => LIVE_STATES.includes(s.status));
+  const history = subs.filter((s) => s !== current);
+  const paymentRows = payments.data?.data ?? [];
+  const pendingPayment = current
+    ? paymentRows.find((p) => p.subscription_id === current.id && p.status === 'PENDING')
+    : undefined;
+
+  const planName = (sub) => plansById[sub.plan_id]?.name ?? `Plan #${sub.plan_id}`;
+
+  const subscribe = async (planId) => {
+    setSubscribeError(null);
+    try {
+      await createSubscription.mutateAsync({ plan_id: planId });
+      showNotice('Subscription created. Complete the payment below to activate it.');
+    } catch (err) {
+      setSubscribeError(apiErrorMessage(err));
+    }
+  };
 
   return (
     <Page>
       <PageHeader title="Billing & plans" subtitle="Your subscription, credits and the plans available to you." />
 
+      <NoticeBanner notice={notice} />
+
       <div className="mt-6">
         <QueryBoundary query={overview} skeleton={<StatsSkeleton />}>
-          {({ payments, invoices, credits }) => (
+          {({ payments: pay, invoices, credits }) => (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
                 label="Credit balance"
@@ -72,8 +278,8 @@ export default function BillingPage() {
               />
               <StatCard
                 label="Total revenue"
-                value={formatCurrency(payments.total_revenue, DEFAULT_CURRENCY)}
-                hint={`${formatCurrency(payments.pending_amount, DEFAULT_CURRENCY)} pending`}
+                value={formatCurrency(pay.total_revenue, DEFAULT_CURRENCY)}
+                hint={`${formatCurrency(pay.pending_amount, DEFAULT_CURRENCY)} pending`}
                 Icon={CreditCard}
               />
               <StatCard
@@ -91,24 +297,33 @@ export default function BillingPage() {
         <h2 id="plans-heading" className="text-base font-semibold text-ink">
           Available plans
         </h2>
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
+          <ActionError message={subscribeError} />
           <QueryBoundary
             query={plans}
             skeleton={<div className="rounded-card border border-line bg-surface"><BlockSkeleton rows={3} /></div>}
           >
-            {(list) =>
-              list.length === 0 ? (
+            {(list) => {
+              const active = list.filter((p) => p.is_active !== false);
+              return active.length === 0 ? (
                 <div className="rounded-card border border-line bg-surface">
                   <EmptyState title="No plans available" />
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {list.map((plan) => (
-                    <PlanCard key={plan.id} plan={plan} isCurrent={plan.name === currentPlanName} />
+                  {active.map((plan) => (
+                    <PlanCard
+                      key={plan.id}
+                      plan={plan}
+                      isCurrent={plan.id === current?.plan_id}
+                      canSubscribe={isSuperAdmin && !current && subscriptions.isSuccess}
+                      subscribing={createSubscription.isPending}
+                      onSubscribe={subscribe}
+                    />
                   ))}
                 </div>
-              )
-            }
+              );
+            }}
           </QueryBoundary>
         </div>
       </section>
@@ -119,28 +334,38 @@ export default function BillingPage() {
         </h2>
         <div className="mt-4">
           <QueryBoundary
-            query={subscription}
+            query={subscriptions}
             skeleton={<div className="rounded-card border border-line bg-surface"><BlockSkeleton rows={4} /></div>}
           >
-            {({ current, history }) => (
+            {() => (
               <div className="grid gap-6 lg:grid-cols-3">
                 <Card title="Current subscription">
-                  <DetailList
-                    items={[
-                      { label: 'Plan', value: current.plan_name },
-                      { label: 'Status', value: <StatusBadge status={current.status} /> },
-                      { label: 'Started', value: formatDate(current.starts_at) },
-                      { label: 'Ends', value: formatDate(current.ends_at) },
-                    ]}
-                  />
-                  <div className="mt-4">
-                    <ProgressBar
-                      label="Credits remaining"
-                      value={current.credits_remaining}
-                      total={current.credits_total}
-                      valueText={`${formatNumber(current.credits_remaining)} / ${formatNumber(current.credits_total)}`}
-                    />
-                  </div>
+                  {current ? (
+                    <>
+                      <DetailList
+                        items={[
+                          { label: 'Plan', value: planName(current) },
+                          { label: 'Status', value: <StatusBadge status={current.status} /> },
+                          { label: 'Started', value: date(current.starts_at) },
+                          { label: 'Ends', value: date(current.ends_at) },
+                          { label: 'Auto-renew', value: current.auto_renew ? 'Yes' : 'No' },
+                        ]}
+                      />
+                      {isSuperAdmin && current.status === 'PENDING_PAYMENT' && (
+                        <PaymentActions
+                          key={pendingPayment?.id ?? 'none'}
+                          subscription={current}
+                          pendingPayment={pendingPayment}
+                          onDone={showNotice}
+                        />
+                      )}
+                      {isSuperAdmin && <CancelAction subscription={current} onDone={showNotice} />}
+                    </>
+                  ) : (
+                    <p className="text-sm text-ink-soft">
+                      No active subscription. {isSuperAdmin ? 'Pick a plan above to subscribe.' : ''}
+                    </p>
+                  )}
                 </Card>
 
                 <div className="overflow-hidden rounded-card border border-line bg-surface lg:col-span-2">
@@ -160,9 +385,9 @@ export default function BillingPage() {
                         <tbody className="divide-y divide-line">
                           {history.map((item) => (
                             <tr key={item.id}>
-                              <td className={`${TD} font-medium`}>{item.plan_name}</td>
+                              <td className={`${TD} font-medium`}>{planName(item)}</td>
                               <td className={TD}>
-                                {formatDate(item.starts_at)} – {formatDate(item.ends_at)}
+                                {date(item.starts_at)} – {date(item.ends_at)}
                               </td>
                               <td className={TD}>
                                 <StatusBadge status={item.status} />

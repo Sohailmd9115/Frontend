@@ -79,22 +79,42 @@ export function useUpdateCandidateStatus() {
   });
 }
 
-// ----- Billing & plans -----
+// ----- Billing, subscriptions, payments & invoices -----
 export const useBillingOverview = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'overview'], queryFn: api.getBillingOverview });
 
 export const usePlans = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'plans'], queryFn: api.getPlans });
 
-export const useSubscription = () =>
-  useQuery({ queryKey: [ROOT, 'billing', 'subscription'], queryFn: api.getSubscription });
+export const useSubscriptions = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'subscriptions'], queryFn: api.listSubscriptions });
 
-export const usePayments = (params) =>
-  useQuery({
-    queryKey: [ROOT, 'billing', 'payments', params],
-    queryFn: () => api.getPayments(params),
-    placeholderData: keepPreviousData,
+export const usePayments = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'payments'], queryFn: api.listPayments });
+
+export const useInvoices = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'invoices'], queryFn: api.listInvoices });
+
+// Any billing change can affect the overview, lists, dashboard and usage numbers.
+function useBillingMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'billing'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'usage'] });
+    },
   });
+}
 
-// ----- Usage -----
-export const useUsage = () => useQuery({ queryKey: [ROOT, 'usage'], queryFn: api.getUsage });
+export const useCreateSubscription = () =>
+  useBillingMutation(({ plan_id }) => api.createSubscription({ plan_id }));
+export const useCancelSubscription = () =>
+  useBillingMutation(({ subscriptionId }) => api.cancelSubscription(subscriptionId));
+export const useCreatePayment = () =>
+  useBillingMutation(({ subscription_id, payment_method }) =>
+    api.createPayment({ subscription_id, payment_method })
+  );
+export const useVerifyPayment = () =>
+  useBillingMutation(({ paymentId, ...body }) => api.verifyPayment(paymentId, body));

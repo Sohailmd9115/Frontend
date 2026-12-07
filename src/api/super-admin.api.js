@@ -86,14 +86,24 @@ const live = {
   setCandidateDecision: (candidateId, body) => http.patch(`/candidates/${candidateId}/decision`, body),
   updateCandidateStatus: (candidateId, body) => http.patch(`/candidates/${candidateId}/status`, body),
 
-  // Billing & plans
+  // Billing overview
   getBillingOverview: () => http.get('/analytics/billing'),
-  getPlans: () => http.get('/super-admin/billing/plans'),
-  getSubscription: () => http.get('/super-admin/billing/subscription'),
-  getPayments: (params) => http.get('/super-admin/billing/payments', params),
 
-  // Usage
-  getUsage: () => http.get('/super-admin/usage'),
+  // Plans: the plans endpoint wasn't in the docs, so this path is a guess.
+  getPlans: () => http.get('/plans/'),
+
+  // Subscriptions (flat arrays, no pagination)
+  listSubscriptions: () => http.get('/subscriptions/'),
+  createSubscription: (body) => http.post('/subscriptions/', body),
+  cancelSubscription: (subscriptionId) => http.patch(`/subscriptions/${subscriptionId}/cancel`),
+
+  // Payments & invoices
+  listPayments: () => http.get('/billing/payments'),
+  createPayment: (body) => http.post('/billing/payments', body),
+  verifyPayment: (paymentId, body) => http.post(`/billing/payments/${paymentId}/verify`, body),
+  listInvoices: () => http.get('/billing/invoices'),
+
+  
 };
 
 // Mock mode swaps every method except the admin ones, which are connected to the backend.
