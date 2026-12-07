@@ -1,10 +1,13 @@
-import { CalendarClock, Check, Coins, CreditCard, TrendingUp } from 'lucide-react';
+import { Check, Coins, CreditCard, FileText, TrendingUp } from 'lucide-react';
 import { useBillingOverview, usePlans, useSubscription } from '@/api/super-admin.hooks';
 import { formatCurrency, formatDate, formatNumber, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, ProgressBar, StatCard, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, QueryBoundary, StatsSkeleton } from '../components/feedback';
 
 const PERIOD = { MONTHLY: 'month', QUARTERLY: 'quarter', YEARLY: 'year' };
+
+// The analytics response has no currency field, so amounts use this one.
+const DEFAULT_CURRENCY = 'INR';
 
 function PlanCard({ plan, isCurrent }) {
   return (
@@ -45,7 +48,7 @@ export default function BillingPage() {
   const overview = useBillingOverview();
   const plans = usePlans();
   const subscription = useSubscription();
-  const currentPlanName = overview.data?.data.current_subscription?.plan_name;
+  const currentPlanName = subscription.data?.data?.current?.plan_name;
 
   return (
     <Page>
@@ -53,21 +56,31 @@ export default function BillingPage() {
 
       <div className="mt-6">
         <QueryBoundary query={overview} skeleton={<StatsSkeleton />}>
-          {(o) => (
+          {({ payments, invoices, credits }) => (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
-                label="Current plan"
-                value={o.current_subscription.plan_name}
-                hint={`Ends ${formatDate(o.current_subscription.ends_at)}`}
+                label="Credit balance"
+                value={formatNumber(credits.total_balance)}
+                hint="credits available"
+                Icon={Coins}
+              />
+              <StatCard
+                label="Credits consumed"
+                value={formatNumber(credits.total_consumed)}
+                hint={`of ${formatNumber(credits.total_issued)} credits issued`}
+                Icon={TrendingUp}
+              />
+              <StatCard
+                label="Total revenue"
+                value={formatCurrency(payments.total_revenue, DEFAULT_CURRENCY)}
+                hint={`${formatCurrency(payments.pending_amount, DEFAULT_CURRENCY)} pending`}
                 Icon={CreditCard}
               />
-              <StatCard label="Credit balance" value={formatNumber(o.credit_balance)} hint="credits available" Icon={Coins} />
-              <StatCard label="Monthly usage" value={formatNumber(o.monthly_usage)} hint="credits used this month" Icon={TrendingUp} />
               <StatCard
-                label="Next renewal"
-                value={formatCurrency(o.next_renewal_amount, o.currency)}
-                hint={`On ${formatDate(o.current_subscription.ends_at)}`}
-                Icon={CalendarClock}
+                label="Invoices"
+                value={formatNumber(invoices.total)}
+                hint={`${formatCurrency(invoices.total_invoiced_amount, DEFAULT_CURRENCY)} invoiced`}
+                Icon={FileText}
               />
             </div>
           )}
