@@ -5,7 +5,7 @@ import Input from '@/components/ui/Input';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
 import { useAdmins } from '@/api/super-admin.hooks';
 import { USER_STATUS } from '@/utils/constants';
-import { titleCase } from '@/utils/formatters';
+import { formatDate, titleCase } from '@/utils/formatters';
 import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
 import { EmptyState, ErrorState, NoticeBanner, BlockSkeleton, useNotice } from '../components/feedback';
 import AdminFormModal from './AdminFormModal';
@@ -15,8 +15,7 @@ import AdminDetailModal from './AdminDetailModal';
 const PAGE_SIZE = 10;
 const ACTION = 'text-sm font-medium hover:underline';
 
-export default function AdminsPage() { 
-  
+export default function AdminsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -116,7 +115,7 @@ export default function AdminsPage() {
                 <thead className="border-b border-line bg-canvas">
                   <tr>
                     <th scope="col" className={TH}>Admin</th>
-                    <th scope="col" className={TH}>Responsibilities</th>
+                    <th scope="col" className={TH}>Created</th>
                     <th scope="col" className={TH}>Status</th>
                     <th scope="col" className={`${TH} text-right`}>Actions</th>
                   </tr>
@@ -128,22 +127,7 @@ export default function AdminsPage() {
                         <p className="font-medium text-ink">{admin.full_name}</p>
                         <p className="text-xs text-ink-soft">{admin.email}</p>
                       </td>
-                      <td className={TD}>
-                        {admin.responsibilities?.length ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {admin.responsibilities.map((r) => (
-                              <span
-                                key={r}
-                                className="rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary"
-                              >
-                                {titleCase(r)}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-ink-soft">—</span>
-                        )}
-                      </td>
+                      <td className={TD}>{formatDate(admin.created_at)}</td>
                       <td className={TD}>
                         <StatusBadge status={admin.status} />
                       </td>

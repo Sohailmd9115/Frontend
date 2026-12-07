@@ -67,6 +67,18 @@ export function useSetCandidateDecision() {
   });
 }
 
+export function useUpdateCandidateStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ candidateId, recruitment_status }) =>
+      api.updateCandidateStatus(candidateId, { recruitment_status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'candidates'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'candidate'] });
+    },
+  });
+}
+
 // ----- Billing & plans -----
 export const useBillingOverview = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'overview'], queryFn: api.getBillingOverview });

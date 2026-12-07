@@ -1,48 +1,82 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { mockAuthApi } from '@/api/mockAuth';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import * as authApi from '@/api/auth.api';
+import { tokenStorage } from '@/api/tokenStorage';
 
-const SESSION_KEY = 'hireiq.demo_session';
-const EMPTY = { user: null, company: null, permissions: [] };
+const EMPTY = { status: 'unauthenticated', user: null, company: null, permissions: [] };
+const LOADING = { ...EMPTY, status: 'loading' };
 const AuthContext = createContext(null);
 
-function readStoredSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return EMPTY;
-    return mockAuthApi.getSession(JSON.parse(raw).userId) ?? EMPTY;
-  } catch {
-    return EMPTY;
-  }
-}
+const hasStoredTokens = () =>
+  Boolean(tokenStorage.getAccessToken() || tokenStorage.getRefreshToken());
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(readStoredSession);
+  const queryClient = useQueryClient();
+  // With tokens in storage the session is restored from GET /auth/me; guards show a loader meanwhile.
+  const [session, setSession] = useState(() => (hasStoredTokens() ? LOADING : EMPTY));
+
+  // Restore the session after a page reload. An expired access token is refreshed automatically.
+  useEffect(() => {
+    if (!hasStoredTokens()) return undefined;
+    let ignore = false;
+    authApi
+      .getMe()
+      .then((user) => {
+        const next = authApi.buildSession(user);
+        if (!next) throw new Error('Account cannot sign in');
+        if (!ignore) setSession({ ...next, status: 'authenticated' });
+      })
+      .catch(() => {
+        tokenStorage.clear();
+        if (!ignore) setSession(EMPTY);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const login = useCallback(async (email, password) => {
-    const data = await mockAuthApi.login({ email, password });
+    const tokens = await authApi.login({ email, password });
+    tokenStorage.save(tokens);
     try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: data.user.id }));
-    } catch {
-      /* storage unavailable: session lasts until reload */
+      const next = authApi.buildSession(await authApi.getMe());
+      if (!next) {
+        const err = new Error('This account is not active. Contact your administrator.');
+        err.status = 403;
+        throw err;
+      }
+      setSession({ ...next, status: 'authenticated' });
+      return next.user;
+    } catch (err) {
+      tokenStorage.clear();
+      throw err;
     }
-    setSession(data);
-    return data.user;
   }, []);
 
   const logout = useCallback(async () => {
-    await mockAuthApi.logout();
     try {
-      localStorage.removeItem(SESSION_KEY);
+      await authApi.logout();
     } catch {
-      /* ignore */
+      /* the server call failed; still sign out on this device */
     }
+    tokenStorage.clear();
+    queryClient.clear(); // do not leak the previous user's cached data into the next login
     setSession(EMPTY);
-  }, []);
+  }, [queryClient]);
+
+  // Fired by the API client when a token refresh fails (session expired or revoked).
+  useEffect(() => {
+    const onExpired = () => {
+      queryClient.clear();
+      setSession(EMPTY);
+    };
+    window.addEventListener('auth:expired', onExpired);
+    return () => window.removeEventListener('auth:expired', onExpired);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({
       ...session,
-      status: session.user ? 'authenticated' : 'unauthenticated',
       login,
       logout,
       can: (permission) => session.permissions.includes(permission),

@@ -4,43 +4,39 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
 import { useCandidates } from '@/api/super-admin.hooks';
-import { EVALUATION_STATUS } from '@/utils/constants';
 import { titleCase } from '@/utils/formatters';
 import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
 
 const PAGE_SIZE = 10;
 
-const TABS = [
-  { label: 'All', value: '' },
-  { label: 'Under review', value: 'UNDER_REVIEW' },
-  { label: 'Qualified', value: 'QUALIFIED' },
-  { label: 'Rejected', value: 'REJECTED' },
-  { label: 'On hold', value: 'ON_HOLD' },
+const RECRUITMENT_STATUSES = [
+  'APPLIED',
+  'INVITED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'SHORTLISTED',
+  'REJECTED',
+  'HIRED',
+  'ON_HOLD',
 ];
 
-const EMPTY_FILTERS = { search: '', evaluation_status: '', from: '', to: '' };
+const FINAL_DECISIONS = ['PENDING', 'SELECTED', 'REJECTED', 'HOLD'];
 
+const TABS = [
+  { label: 'All', value: '' },
+  ...RECRUITMENT_STATUSES.map((s) => ({ label: titleCase(s), value: s })),
+];
+
+const EMPTY_FILTERS = { search: '', final_decision: '' };
+
+// Still imported by CandidateDetailPage.
 export const DECISION_SOURCE_LABEL = {
   AI_RECOMMENDATION: 'AI recommendation',
   ADMIN_DECISION: 'Admin',
   SUPER_ADMIN_DECISION: 'Super Admin',
   IMPORT: 'Import',
 };
-
-export function ScoreCell({ evaluation }) {
-  if (evaluation.status !== 'COMPLETED' || evaluation.overall_score == null) {
-    return <StatusBadge status={evaluation.status} />;
-  }
-  const score = evaluation.overall_score;
-  const color = score >= 80 ? 'text-success-text' : score >= 60 ? 'text-warning-text' : 'text-error-text';
-  return (
-    <span className={`font-semibold ${color}`}>
-      {score}
-      <span className="font-normal text-ink-soft"> / 100</span>
-    </span>
-  );
-}
 
 export default function CandidatesPage() {
   const [tab, setTab] = useState('');
@@ -50,10 +46,8 @@ export default function CandidatesPage() {
   const debouncedSearch = useDebouncedValue(filters.search);
   const query = useCandidates({
     recruitment_status: tab,
-    evaluation_status: filters.evaluation_status,
+    final_decision: filters.final_decision,
     search: debouncedSearch,
-    from: filters.from,
-    to: filters.to,
     page,
     page_size: PAGE_SIZE,
   });
@@ -75,7 +69,7 @@ export default function CandidatesPage() {
     <Page>
       <PageHeader
         title="Candidate results"
-        subtitle="Interview results and final recruitment decisions for your company."
+        subtitle="Candidates and final recruitment decisions for your company."
       />
 
       <div role="group" aria-label="Recruitment status" className="mt-6 flex flex-wrap gap-2">
@@ -102,26 +96,24 @@ export default function CandidatesPage() {
         })}
       </div>
 
-      <div className="mt-4 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2">
         <Input
           label="Search"
           type="search"
-          placeholder="Name, email or job"
+          placeholder="Name, email or skill"
           value={filters.search}
           onChange={setFilter('search')}
         />
-        <Select label="Evaluation" value={filters.evaluation_status} onChange={setFilter('evaluation_status')}>
-          <option value="">All evaluations</option>
-          {EVALUATION_STATUS.map((s) => (
+        <Select label="Final decision" value={filters.final_decision} onChange={setFilter('final_decision')}>
+          <option value="">All decisions</option>
+          {FINAL_DECISIONS.map((s) => (
             <option key={s} value={s}>
               {titleCase(s)}
             </option>
           ))}
         </Select>
-        <Input label="From" type="date" value={filters.from} max={filters.to || undefined} onChange={setFilter('from')} />
-        <Input label="To" type="date" value={filters.to} min={filters.from || undefined} onChange={setFilter('to')} />
         {hasFilters && (
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="sm:col-span-2">
             <Button variant="secondary" onClick={reset}>
               Clear filters
             </Button>
@@ -135,7 +127,7 @@ export default function CandidatesPage() {
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState title="No results found" message="Try changing the filters or the date range." />
+          <EmptyState title="No candidates found" message="Try changing the filters." />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -144,9 +136,9 @@ export default function CandidatesPage() {
                   <tr>
                     <th scope="col" className={TH}>Candidate</th>
                     <th scope="col" className={TH}>Job</th>
-                    <th scope="col" className={TH}>Score</th>
-                    <th scope="col" className={TH}>AI recommendation</th>
-                    <th scope="col" className={TH}>Decision</th>
+                    <th scope="col" className={TH}>Experience</th>
+                    <th scope="col" className={TH}>Status</th>
+                    <th scope="col" className={TH}>Final decision</th>
                     <th scope="col" className={`${TH} text-right`}>
                       <span className="sr-only">Actions</span>
                     </th>
@@ -154,31 +146,30 @@ export default function CandidatesPage() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {rows.map((row) => (
-                    <tr key={row.candidate_job_id}>
+                    <tr key={row.id}>
                       <td className={TD}>
-                        <p className="font-medium text-ink">{row.candidate.full_name}</p>
-                        <p className="text-xs text-ink-soft">{row.candidate.email}</p>
+                        <p className="font-medium text-ink">{row.full_name}</p>
+                        <p className="text-xs text-ink-soft">{row.email}</p>
                       </td>
-                      <td className={TD}>{row.job.title}</td>
+                      <td className={TD}>Job #{row.job_id}</td>
                       <td className={TD}>
-                        <ScoreCell evaluation={row.evaluation} />
-                      </td>
-                      <td className={TD}>
-                        <StatusBadge status={row.evaluation.recommendation} />
+                        {row.experience_years != null
+                          ? `${row.experience_years} yr${row.experience_years === 1 ? '' : 's'}`
+                          : '—'}
                       </td>
                       <td className={TD}>
                         <StatusBadge status={row.recruitment_status} />
-                        <p className="mt-1 text-xs text-ink-soft">
-                          {DECISION_SOURCE_LABEL[row.decision_source] ?? titleCase(row.decision_source)}
-                        </p>
+                      </td>
+                      <td className={TD}>
+                        <StatusBadge status={row.final_decision} />
                       </td>
                       <td className={`${TD} text-right`}>
                         <Link
-                          to={`/super-admin/candidates/${row.candidate_job_id}`}
+                          to={`/super-admin/candidates/${row.id}`}
                           className="text-sm font-medium text-primary hover:underline"
                         >
                           View
-                          <span className="sr-only"> result for {row.candidate.full_name}</span>
+                          <span className="sr-only"> candidate {row.full_name}</span>
                         </Link>
                       </td>
                     </tr>
