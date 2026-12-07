@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import { buttonClasses } from '@/components/ui/Button';
-import { useAuth } from '../AuthContext';
+import { useAuth } from '../authContext';
 
 export default function LogoutPage() {
   const { logout } = useAuth();

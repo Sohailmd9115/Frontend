@@ -7,7 +7,7 @@ import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { useAuth } from '../AuthContext';
+import { useAuth } from '../authContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import { DEMO_USERS } from '@/mocks/demoUsers';
 

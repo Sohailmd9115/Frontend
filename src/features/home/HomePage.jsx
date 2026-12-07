@@ -4,7 +4,7 @@ import Navbar from '@/components/common/Navbar';
 import Reveal from '@/components/common/Reveal';
 import Tilt from '@/components/common/Tilt';
 import { buttonClasses } from '@/components/ui/Button';
-import { useAuth } from '@/features/auth/AuthContext';
+import { useAuth } from '@/features/auth/authContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 
 const STATUS = {
@@ -14,7 +14,7 @@ const STATUS = {
 };
 
 const SAMPLE = [
-  { name: 'Priya Nair', job: 'Backend engineer', score: 86, status: 'Qualified' },
+  { name: 'Priya Nair', job: 'Backend engineer', score:  86, status: 'Qualified' },
   { name: 'Daniel Okafor', job: 'Backend engineer', score: 71, status: 'Under review' },
   { name: 'Mei Tanaka', job: 'Product designer', score: 48, status: 'Rejected' },
 ];

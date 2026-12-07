@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import { buttonClasses } from '@/components/ui/Button';
-import { useAuth } from '@/features/auth/AuthContext';
+import { useAuth } from '@/features/auth/authContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 
 // The sections these point to will be added to the home page later.
