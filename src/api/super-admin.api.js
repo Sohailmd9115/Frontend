@@ -129,6 +129,17 @@ const live = {
   recordAuditLog: (body) => http.post('/audit/logs', body),
   getActivityFeed: (limit = 10) => http.get('/audit/activity-feed', { limit }),
 
+  // Jobs (section 5.2). The backend scopes them to the Super Admin's own company, so company_id is never sent.
+  // The list has no total (skip/limit only), so the page asks for one extra row to detect a next page.
+  listJobs: ({ status, search, skip = 0, limit = 50 } = {}) =>
+    http.get('/jobs/', { status, search, skip, limit }),
+  getJob: (jobId) => http.get(`/jobs/${jobId}`),
+  createJob: (body) => http.post('/jobs/', body),
+  updateJob: (jobId, body) => http.put(`/jobs/${jobId}`, body),
+  setJobStatus: (jobId, status) => http.patch(`/jobs/${jobId}/status`, { status }),
+  // Hard delete. The response has no data field, so it skips unwrap().
+  deleteJob: (jobId) => client.delete(`/jobs/${jobId}`).then((res) => res.data),
+
   
 };
 

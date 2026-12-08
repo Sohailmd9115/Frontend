@@ -143,6 +143,34 @@ export function useRecordAuditLog() {
   });
 }
 
+// ----- Jobs -----
+export const useJobs = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'jobs', 'list', params],
+    queryFn: () => api.listJobs(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useJob = (jobId) =>
+  useQuery({
+    queryKey: [ROOT, 'jobs', 'detail', jobId],
+    queryFn: () => api.getJob(jobId),
+    enabled: Boolean(jobId),
+  });
+
+function useJobMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [ROOT, 'jobs'] }),
+  });
+}
+
+export const useCreateJob = () => useJobMutation((body) => api.createJob(body));
+export const useUpdateJob = () => useJobMutation(({ jobId, ...body }) => api.updateJob(jobId, body));
+export const useSetJobStatus = () => useJobMutation(({ jobId, status }) => api.setJobStatus(jobId, status));
+export const useDeleteJob = () => useJobMutation((jobId) => api.deleteJob(jobId));
+
 export const useCreateSubscription = () =>
   useBillingMutation(({ plan_id }) => api.createSubscription({ plan_id }));
 export const useCancelSubscription = () =>

@@ -1,0 +1,1 @@
+export const JOB_STATUSES = ['DRAFT', 'OPEN', 'ON_HOLD', 'CLOSED'];

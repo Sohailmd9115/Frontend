@@ -45,6 +45,7 @@ export const SIDEBAR_BY_ROLE = {
     items: [
       { label: 'Dashboard', to: '/super-admin/dashboard', Icon: LayoutDashboard },
       { label: 'Admin / Recruiter Management', to: '/super-admin/admins', Icon: UserCog },
+      { label: 'Job Management', to: '/super-admin/jobs', Icon: Briefcase },
       { label: 'Candidate Results', to: '/super-admin/candidates', Icon: ClipboardCheck },
       { label: 'Billing & Plans', to: '/super-admin/billing', Icon: CreditCard },
       { label: 'Company Usage & Payments', to: '/super-admin/usage', Icon: Gauge },

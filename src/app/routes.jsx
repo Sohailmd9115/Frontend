@@ -19,6 +19,7 @@ import ReportsPage from '@/features/master/reports/ReportsPage';
 import AuditLogsPage from '@/features/master/audit-logs/AuditLogsPage';
 import SuperAdminDashboardPage from '@/features/super-admin/dashboard/DashboardPage';
 import AdminsPage from '@/features/super-admin/admins/AdminsPage';
+import SuperAdminJobsPage from '@/features/super-admin/jobs/JobsPage';
 import CandidatesPage from '@/features/super-admin/candidates/CandidatesPage';
 import CandidateDetailPage from '@/features/super-admin/candidates/CandidateDetailPage';
 import BillingPage from '@/features/super-admin/billing/BillingPage';
@@ -54,6 +55,7 @@ const masterAdminChildren = [
 const superAdminChildren = [
   { path: 'dashboard', element: <SuperAdminDashboardPage /> },
   { path: 'admins', element: <AdminsPage /> },
+  { path: 'jobs', element: <SuperAdminJobsPage /> },
   { path: 'candidates', element: <CandidatesPage /> },
   { path: 'candidates/:candidateJobId', element: <CandidateDetailPage /> },
   { path: 'billing', element: <BillingPage /> },
