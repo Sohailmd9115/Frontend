@@ -1,0 +1,101 @@
+/* Shared look for HireIQ's standalone pages (sign in, sign out, 403, 404).
+   Same tokens and type as the home page. Everything is scoped under .hq. */
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+.hq {
+  --hq-porcelain: #f6f8f9;
+  --hq-white: #ffffff;
+  --hq-ink: #0e1b24;
+  --hq-slate: #4a5a63;
+  --hq-line: #dde4e7;
+  --hq-petrol: #0f3a43;
+  --hq-petrol-deep: #0a2a31;
+  --hq-tint: #e7f0f1;
+  --hq-brass: #d2b27a;
+  --hq-brass-dark: #8a6b35;
+  --hq-green: #17734f;
+  --hq-danger: #9a2b1c;
+  --hq-on-dark: #c9d8db;
+
+  background: var(--hq-porcelain);
+  color: var(--hq-ink);
+  font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.hq a:focus-visible,
+.hq button:focus-visible {
+  outline: 2px solid var(--hq-petrol);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.hq-aside a:focus-visible { outline-color: var(--hq-brass); }
+
+/* ---------- Type ---------- */
+.hq-display,
+.hq-serif {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  text-wrap: balance;
+  margin: 0;
+}
+.hq-display { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; letter-spacing: -0.02em; }
+.hq-lede { font-size: 1.125rem; line-height: 1.65; color: var(--hq-slate); max-width: 28rem; margin: 0; }
+.hq-muted { color: var(--hq-slate); margin: 0; }
+
+/* ---------- Buttons ---------- */
+.hq-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  height: 3rem; padding: 0 1.5rem; border-radius: 0.625rem;
+  font: inherit; font-weight: 600; font-size: 1rem; text-decoration: none; white-space: nowrap; cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.hq-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+.hq-btn-primary { background: var(--hq-petrol); color: #fff; box-shadow: 0 8px 20px -10px rgba(15, 58, 67, 0.7); }
+.hq-btn-primary:hover:not(:disabled) { background: var(--hq-petrol-deep); }
+.hq-btn-outline { background: var(--hq-white); color: var(--hq-ink); border-color: #c4cfd3; }
+.hq-btn-outline:hover { border-color: var(--hq-petrol); }
+
+/* ---------- Form ---------- */
+.hq-card { background: var(--hq-white); border: 1px solid var(--hq-line); border-radius: 1rem; padding: 1.75rem; box-shadow: 0 1px 2px rgba(14, 27, 36, 0.05), 0 32px 64px -32px rgba(14, 27, 36, 0.25); }
+@media (min-width: 640px) { .hq-card { padding: 2.5rem; } }
+.hq-label { display: block; margin-bottom: 0.4rem; font-size: 0.9375rem; font-weight: 600; }
+.hq-input-wrap { position: relative; }
+.hq-input {
+  width: 100%; height: 3rem; padding: 0 0.875rem; border-radius: 0.625rem;
+  border: 1px solid #b9c6cb; background: var(--hq-white); color: var(--hq-ink);
+  font: inherit; font-size: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.hq-input::placeholder { color: #6b7a82; }
+.hq-input:hover { border-color: #8fa1a8; }
+.hq-input:focus { outline: none; border-color: var(--hq-petrol); box-shadow: 0 0 0 3px rgba(15, 58, 67, 0.18); }
+.hq-input[aria-invalid='true'] { border-color: var(--hq-danger); }
+.hq-input-pad { padding-right: 3rem; }
+.hq-input-slot { position: absolute; top: 0; right: 0.375rem; bottom: 0; display: flex; align-items: center; }
+.hq-icon-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 0.5rem; background: transparent; color: var(--hq-slate); cursor: pointer; }
+.hq-icon-btn:hover { color: var(--hq-ink); background: var(--hq-porcelain); }
+.hq-field-error { display: flex; align-items: center; gap: 0.375rem; margin: 0.4rem 0 0; font-size: 0.875rem; color: var(--hq-danger); }
+.hq-alert { display: flex; align-items: flex-start; gap: 0.625rem; margin-top: 1.5rem; padding: 0.875rem 1rem; border-radius: 0.75rem; border: 1px solid #e6b8b1; background: #fdf1ef; color: var(--hq-danger); font-size: 0.9688rem; line-height: 1.5; }
+
+/* ---------- Sign in: split layout ---------- */
+.hq-aside { position: relative; overflow: hidden; background: var(--hq-petrol); color: #fff; }
+.hq-aside .hq-display { color: #fff; font-size: clamp(2.25rem, 3.4vw, 3rem); max-width: 28rem; }
+.hq-aside .hq-lede { color: var(--hq-on-dark); margin-top: 1.25rem; }
+.hq-aside-wave { position: absolute; left: 3rem; right: 3rem; bottom: 5rem; height: 7rem; opacity: 0.32; pointer-events: none; }
+.hq-aside-foot { position: relative; margin: 0; font-size: 0.875rem; color: var(--hq-on-dark); }
+
+/* ---------- Centered pages: sign out, 403, 404 ---------- */
+.hq-page { min-height: 100vh; display: flex; flex-direction: column; }
+.hq-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem 1rem 6rem; text-align: center; }
+.hq-code { margin: 0; font-family: 'Newsreader', Georgia, serif; font-size: clamp(5rem, 14vw, 8rem); line-height: 1; letter-spacing: -0.04em; color: var(--hq-petrol); }
+.hq-code::after { content: ''; display: block; width: 3rem; height: 3px; margin: 1rem auto 0; border-radius: 2px; background: var(--hq-brass); }
+.hq-center .hq-lede { margin-inline: auto; }
+.hq-center .hq-btn { margin-top: 0.75rem; }
+.hq-done-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-inline: auto; border-radius: 50%; background: #e8f5ef; color: var(--hq-green); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-btn, .hq-input { transition: none; }
+}

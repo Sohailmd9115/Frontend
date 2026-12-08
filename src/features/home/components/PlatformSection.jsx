@@ -1,29 +1,27 @@
-import Reveal from './Reveal';
-import Tilt from './Tilt';
 import { PLATFORM } from '../content';
 
 export default function PlatformSection() {
   return (
-    <section id="platform" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <h2 className="max-w-2xl text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-        One AI platform for complete hiring automation
-      </h2>
-      <p className="mt-3 max-w-2xl text-base text-ink-soft">
-        From the first resume to the final decision, every step runs in the same place.
-      </p>
+    <section id="platform" className="hq-section">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-12">
+          <h2 className="hq-h2 lg:col-span-7">One AI platform for complete hiring automation</h2>
+          <p className="hq-lede lg:col-span-5">
+            From the first resume to the final decision, every step runs in the same place.
+          </p>
+        </div>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {PLATFORM.map(({ Icon, title, text }, i) => (
-          <Reveal key={title} delay={(i % 3) * 80} className="h-full">
-            <Tilt className="h-full rounded-card border border-line bg-surface p-6 hover:shadow-xl">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-white">
-                <Icon className="h-5 w-5" aria-hidden="true" />
+        <ul className="hq-grid">
+          {PLATFORM.map(({ Icon, title, text }) => (
+            <li key={title} className="hq-cell">
+              <span className="hq-ico">
+                <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
-              <h3 className="mt-5 text-lg font-semibold text-ink">{title}</h3>
-              <p className="mt-2 text-sm text-ink-soft">{text}</p>
-            </Tilt>
-          </Reveal>
-        ))}
+              <h3 className="hq-h3">{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

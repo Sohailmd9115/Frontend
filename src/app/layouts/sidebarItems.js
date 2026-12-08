@@ -48,6 +48,7 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Candidate Results', to: '/super-admin/candidates', Icon: ClipboardCheck },
       { label: 'Billing & Plans', to: '/super-admin/billing', Icon: CreditCard },
       { label: 'Company Usage & Payments', to: '/super-admin/usage', Icon: Gauge },
+      { label: 'Audit Logs', to: '/super-admin/audit-logs', Icon: ScrollText },
     ],
   },
 

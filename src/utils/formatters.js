@@ -3,14 +3,21 @@ const LOCALE = 'en-IN';
 export const formatNumber = (value) =>
   value == null ? '—' : new Intl.NumberFormat(LOCALE).format(value);
 
-export const formatCurrency = (amount, currency = 'INR') =>
+export const formatCurrency = (amount, currency = 'INR', options = {}) =>
   amount == null
     ? '—'
     : new Intl.NumberFormat(LOCALE, {
         style: 'currency',
         currency,
         maximumFractionDigits: 0,
+        ...options,
       }).format(amount);
+
+// Convert from minor units (e.g., paise) to major units and format as currency.
+export const formatCurrencyMinor = (minorAmount, currency = 'INR') =>
+  minorAmount == null
+    ? '—'
+    : formatCurrency(minorAmount / 100, currency);
 
 export const formatDate = (iso) =>
   iso

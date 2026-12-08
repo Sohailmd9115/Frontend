@@ -86,14 +86,50 @@ const live = {
   setCandidateDecision: (candidateId, body) => http.patch(`/candidates/${candidateId}/decision`, body),
   updateCandidateStatus: (candidateId, body) => http.patch(`/candidates/${candidateId}/status`, body),
 
-  // Billing & plans
+  // Billing overview
   getBillingOverview: () => http.get('/analytics/billing'),
-  getPlans: () => http.get('/super-admin/billing/plans'),
-  getSubscription: () => http.get('/super-admin/billing/subscription'),
-  getPayments: (params) => http.get('/super-admin/billing/payments', params),
 
-  // Usage
-  getUsage: () => http.get('/super-admin/usage'),
+  // Plans (section 5.7). Master Admin creates them; Super Admin only reads. Inactive plans are included,
+  // so the UI filters on is_active.
+  getPlans: () => http.get('/subscriptions/plans'),
+  getPlan: (planId) => http.get(`/subscriptions/plans/${planId}`),
+
+  // Subscriptions (flat arrays, no pagination)
+  listSubscriptions: () => http.get('/subscriptions/'),
+  createSubscription: (body) => http.post('/subscriptions/', body),
+  cancelSubscription: (subscriptionId) => http.patch(`/subscriptions/${subscriptionId}/cancel`),
+
+  // Payments & invoices
+  listPayments: () => http.get('/billing/payments'),
+  createPayment: (body) => http.post('/billing/payments', body),
+  getPayment: (paymentId) => http.get(`/billing/payments/${paymentId}`),
+  listInvoices: () => http.get('/billing/invoices'),
+  getInvoice: (invoiceId) => http.get(`/billing/invoices/${invoiceId}`),
+  generateInvoice: (paymentId) => http.post(`/billing/invoices/${paymentId}/generate`),
+  getCreditBalance: () => http.get('/billing/credits/balance'),
+
+  // Audit logs & activity feed (section 5.11). Company users are scoped to their own company by the backend.
+  // The list returns { total, items } and pages with skip/limit, so convert to { data, meta } like the other lists.
+  listAuditLogs: async ({ action, entity_type, date_from, date_to, page = 1, page_size = 20 } = {}) => {
+    const p = Number(page) || 1;
+    const size = Number(page_size) || 20;
+    const res = await http.get('/audit/logs', {
+      action,
+      entity_type,
+      date_from,
+      date_to,
+      skip: (p - 1) * size,
+      limit: size,
+    });
+    return {
+      data: res.data?.items ?? [],
+      meta: { page: p, page_size: size, total: res.data?.total ?? 0 },
+    };
+  },
+  recordAuditLog: (body) => http.post('/audit/logs', body),
+  getActivityFeed: (limit = 10) => http.get('/audit/activity-feed', { limit }),
+
+  
 };
 
 // Mock mode swaps every method except the admin ones, which are connected to the backend.
@@ -106,5 +142,12 @@ export const superAdminApi = USE_MOCKS ? { ...live, ...mockOtherPages } : live;
 
 // Readable message from an axios error (or a mock error).
 export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  return error?.response?.data?.detail ?? error?.response?.data?.message ?? error?.message ?? fallback;
+  const detail = error?.response?.data?.detail;
+  // 422 responses return an array of { loc, msg } objects instead of a string.
+  if (Array.isArray(detail)) {
+    const text = detail.map((d) => d?.msg).filter(Boolean).join('. ');
+    if (text) return text;
+  }
+  if (typeof detail === 'string') return detail;
+  return error?.response?.data?.message ?? error?.message ?? fallback;
 }

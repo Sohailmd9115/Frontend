@@ -79,7 +79,7 @@ const STATUS_TONE = {
   ACTIVE: 'success', SUCCESS: 'success', SUCCEEDED: 'success', COMPLETED: 'success',
   QUALIFIED: 'success', EVALUATED: 'success',
   INVITED: 'info', UNDER_REVIEW: 'info', PROCESSING: 'info', IN_PROGRESS: 'info',
-  PENDING: 'warning', ON_HOLD: 'warning', REVIEW_REQUIRED: 'warning', REFUNDED: 'warning',
+  PENDING: 'warning', PENDING_PAYMENT: 'warning', ON_HOLD: 'warning', REVIEW_REQUIRED: 'warning', REFUNDED: 'warning',
   PARTIALLY_REFUNDED: 'warning',
   REJECTED: 'error', NOT_QUALIFIED: 'error', FAILED: 'error', LOCKED: 'error',
   CANCELLED: 'error', SUSPENDED: 'error',
