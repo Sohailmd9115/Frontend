@@ -25,6 +25,8 @@ import BillingPage from '@/features/super-admin/billing/BillingPage';
 import UsagePage from '@/features/super-admin/usage/UsagePage';
 import SuperAdminAuditLogsPage from '@/features/super-admin/audit-logs/AuditLogsPage';
 import { ForbiddenPage, NotFoundPage } from '@/features/errors/ErrorPages';
+import JobsPage from '@/features/admin/jobs/JobsPage';
+
 
 // Shown inside the layout (sidebar stays visible) for pages that are not built yet.
 const ComingSoonPage = () => (
@@ -90,7 +92,7 @@ export const router = createBrowserRouter([
 
   portal('MASTER_ADMIN', '/master', masterAdminChildren),
   portal('SUPER_ADMIN', '/super-admin', superAdminChildren),
-  portal('ADMIN', '/admin'),
+  portal('ADMIN', '/admin', [{ path: 'jobs', element: <JobsPage /> }]),
 
   { path: '/403', element: <ForbiddenPage /> },
   { path: '*', element: <NotFoundPage /> },
