@@ -1,6 +1,6 @@
 // Status enums (Architecture Document, Appendix B).
 export const COMPANY_STATUS = ['ACTIVE', 'SUSPENDED', 'INACTIVE'];
-export const USER_STATUS = ['ACTIVE', 'INACTIVE', 'INVITED', 'LOCKED'];
+export const USER_STATUS = ['ACTIVE', 'INACTIVE'];
 export const JOB_STATUS = ['DRAFT', 'OPEN', 'ON_HOLD', 'CLOSED', 'ARCHIVED'];
 export const INTERVIEW_STATUS = [
   'DRAFT', 'INVITED', 'SCHEDULED', 'IN_PROGRESS', 'INTERRUPTED',

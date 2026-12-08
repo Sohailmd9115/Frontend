@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/features/auth/authContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import FullPageLoader from '@/components/feedback/FullPageLoader';
 

@@ -1,6 +1,6 @@
 import Button from '@/components/ui/Button';
 import { useAdmin } from '@/api/super-admin.hooks';
-import { titleCase } from '@/utils/formatters';
+import { formatDateTime, titleCase } from '@/utils/formatters';
 import { DetailList, Modal, StatusBadge } from '../components/ui';
 import { QueryBoundary } from '../components/feedback';
 
@@ -16,15 +16,10 @@ export default function AdminDetailModal({ userId, onClose, onEdit }) {
               items={[
                 { label: 'Full name', value: admin.full_name },
                 { label: 'Email', value: admin.email },
-                { label: 'Phone', value: admin.phone || '—' },
                 { label: 'Role', value: titleCase(admin.role) },
                 { label: 'Status', value: <StatusBadge status={admin.status} /> },
-                {
-                  label: 'Responsibilities',
-                  value: admin.responsibilities?.length
-                    ? admin.responsibilities.map(titleCase).join(', ')
-                    : '—',
-                },
+                { label: 'Created', value: formatDateTime(admin.created_at) },
+                { label: 'Last updated', value: formatDateTime(admin.updated_at) },
                 { label: 'Admin ID', value: admin.id },
               ]}
             />

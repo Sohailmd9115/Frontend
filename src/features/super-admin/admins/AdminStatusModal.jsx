@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { AlertCircle } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { apiErrorMessage } from '@/api/super-admin.api';
 import { useSetAdminStatus } from '@/api/super-admin.hooks';
-import { Modal, Textarea } from '../components/ui';
+import { Modal } from '../components/ui';
 
 function StatusForm({ admin, onClose, onSaved }) {
   const deactivating = admin.status === 'ACTIVE';
@@ -12,16 +11,11 @@ function StatusForm({ admin, onClose, onSaved }) {
   const [serverError, setServerError] = useState(null);
   const mutation = useSetAdminStatus();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm({ defaultValues: { reason: '' } });
-
-  const onSubmit = async ({ reason }) => {
+  const onConfirm = async () => {
     setServerError(null);
     try {
-      await mutation.mutateAsync({ userId: admin.id, status: nextStatus, reason: reason.trim() });
+      // PATCH /users/{id}/status
+      await mutation.mutateAsync({ userId: admin.id, status: nextStatus });
       onSaved(`${admin.full_name} was ${deactivating ? 'deactivated' : 'activated'}`);
     } catch (err) {
       setServerError(apiErrorMessage(err));
@@ -29,7 +23,7 @@ function StatusForm({ admin, onClose, onSaved }) {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+    <div className="space-y-4">
       {serverError && (
         <div role="alert" className="flex items-start gap-2 rounded-lg bg-error-bg px-3 py-2.5 text-sm text-error-text">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -37,24 +31,20 @@ function StatusForm({ admin, onClose, onSaved }) {
         </div>
       )}
 
-      <Textarea
-        label={deactivating ? 'Reason for deactivating' : 'Reason (optional)'}
-        placeholder={deactivating ? 'For example: Access no longer required' : ''}
-        error={errors.reason?.message}
-        {...register('reason', {
-          validate: (v) => !deactivating || v.trim().length >= 3 || 'Enter a short reason',
-        })}
-      />
-
       <div className="flex justify-end gap-3 pt-2">
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" variant={deactivating ? 'destructive' : 'primary'} loading={isSubmitting}>
+        <Button
+          type="button"
+          variant={deactivating ? 'destructive' : 'primary'}
+          loading={mutation.isPending}
+          onClick={onConfirm}
+        >
           {deactivating ? 'Deactivate' : 'Activate'}
         </Button>
       </div>
-    </form>
+    </div>
   );
 }
 

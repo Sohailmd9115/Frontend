@@ -2,7 +2,8 @@ import client from './client';
 import { mockSuperAdminApi } from './mockSuperAdmin';
 
 // Super Admin endpoints (Backend System Architecture Document, section 8.4).
-// With VITE_USE_MOCKS=true the in-memory mock below is used, so pages work without a backend.
+// With VITE_USE_MOCKS=true the dashboard, candidates, billing and usage pages use in-memory mock data.
+// Admin management always uses the real /users endpoints.
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
 
 // Drop empty filters so they are not sent as ?search=&status=
@@ -27,28 +28,66 @@ function unwrap(res) {
 const http = {
   get: (url, params) => client.get(url, { params: clean(params) }).then(unwrap),
   post: (url, body) => client.post(url, body).then(unwrap),
+  put: (url, body) => client.put(url, body).then(unwrap),
   patch: (url, body) => client.patch(url, body).then(unwrap),
 };
 
 const live = {
   // Dashboard
-  getDashboard: () => http.get('/super-admin/dashboard'),
+  getDashboard: () => http.get('/dashboard/super-admin'),
 
-  // Admins
-  listAdmins: (params) => http.get('/super-admin/admins', params),
-  getAdmin: (userId) => http.get(`/super-admin/admins/${userId}`),
-  createAdmin: (body) => http.post('/super-admin/admins', body),
-  updateAdmin: (userId, body) => http.patch(`/super-admin/admins/${userId}`, body),
-  setAdminStatus: (userId, body) => http.post(`/super-admin/admins/${userId}/status`, body),
+  // Admins (users with role ADMIN) -> /users
+  // NOTE: the list endpoint is assumed to be GET /users/ with search, status, role, page, page_size.
+    listAdmins: async ({ status, search, page = 1, page_size = 10 } = {}) => {
+    const res = await http.get('/users/', { page: 1, page_size: 100 });
+    console.log('users list response', res); // temporary, remove after testing
+
+    const rows = Array.isArray(res.data) ? res.data : res.data?.items ?? [];
+    const q = (search ?? '').trim().toLowerCase();
+
+    const filtered = rows.filter(
+      (u) =>
+        u.role === 'ADMIN' &&
+        (!status || u.status === status) &&
+        (!q || u.full_name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q))
+    );
+
+    const p = Number(page) || 1;
+    const size = Number(page_size) || 10;
+    return {
+      data: filtered.slice((p - 1) * size, p * size),
+      meta: { page: p, page_size: size, total: filtered.length },
+    };
+  },
+  getAdmin: (userId) => http.get(`/users/${userId}`),
+  createAdmin: (body) => http.post('/users/', { ...body, role: 'ADMIN' }),
+  updateAdmin: (userId, body) => http.put(`/users/${userId}`, body),
+  setAdminStatus: (userId, { status }) => http.patch(`/users/${userId}/status`, { status }),
 
   // Candidate results
-  listCandidates: (params) => http.get('/super-admin/candidates', params),
-  getCandidate: (candidateJobId) => http.get(`/super-admin/candidates/${candidateJobId}`),
-  setCandidateDecision: (candidateJobId, body) =>
-    http.post(`/super-admin/candidates/${candidateJobId}/decision`, body),
+   listCandidates: async ({ recruitment_status, final_decision, search, page = 1, page_size = 10 } = {}) => {
+    // Backend has no total/meta, so fetch up to the max (200) and paginate here, same as listAdmins.
+    const res = await http.get('/candidates/', {
+      recruitment_status,
+      final_decision,
+      search,
+      skip: 0,
+      limit: 200,
+    });
+    const rows = Array.isArray(res.data) ? res.data : [];
+    const p = Number(page) || 1;
+    const size = Number(page_size) || 10;
+    return {
+      data: rows.slice((p - 1) * size, p * size),
+      meta: { page: p, page_size: size, total: rows.length },
+    };
+  },
+  getCandidate: (candidateId) => http.get(`/candidates/${candidateId}`),
+  setCandidateDecision: (candidateId, body) => http.patch(`/candidates/${candidateId}/decision`, body),
+  updateCandidateStatus: (candidateId, body) => http.patch(`/candidates/${candidateId}/status`, body),
 
   // Billing & plans
-  getBillingOverview: () => http.get('/super-admin/billing/overview'),
+  getBillingOverview: () => http.get('/analytics/billing'),
   getPlans: () => http.get('/super-admin/billing/plans'),
   getSubscription: () => http.get('/super-admin/billing/subscription'),
   getPayments: (params) => http.get('/super-admin/billing/payments', params),
@@ -57,9 +96,15 @@ const live = {
   getUsage: () => http.get('/super-admin/usage'),
 };
 
-export const superAdminApi = USE_MOCKS ? mockSuperAdminApi : live;
+// Mock mode swaps every method except the admin ones, which are connected to the backend.
+const ADMIN_METHODS = ['listAdmins', 'getAdmin', 'createAdmin', 'updateAdmin', 'setAdminStatus'];
+const mockOtherPages = Object.fromEntries(
+  Object.entries(mockSuperAdminApi).filter(([name]) => !ADMIN_METHODS.includes(name))
+);
+
+export const superAdminApi = USE_MOCKS ? { ...live, ...mockOtherPages } : live;
 
 // Readable message from an axios error (or a mock error).
 export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  return error?.response?.data?.message ?? error?.message ?? fallback;
+  return error?.response?.data?.detail ?? error?.response?.data?.message ?? error?.message ?? fallback;
 }

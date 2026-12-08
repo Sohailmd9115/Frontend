@@ -7,9 +7,8 @@ import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { useAuth } from '../authContext';
+import { useAuth } from '../AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
-import { DEMO_USERS } from '@/mocks/demoUsers';
 
 const schema = z.object({
   email: z.string().min(1, 'Enter your email').email('Enter a valid email address'),
@@ -20,6 +19,7 @@ function messageFor(err) {
   if (err.status === 401) return 'The email or password is incorrect. Check them and try again.';
   if (err.status === 429) return 'Too many attempts. Wait a few minutes and try again.';
   if (err.status === 403) return err.message;
+  if (err.status === undefined) return 'Cannot reach the server. Check your connection and try again.';
   return 'Something went wrong. Try again.';
 }
 
@@ -33,7 +33,6 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
 
@@ -48,12 +47,6 @@ export default function LoginPage() {
     } catch (err) {
       setServerError(messageFor(err));
     }
-  };
-
-  const fillDemo = (u) => {
-    setServerError(null);
-    setValue('email', u.email, { shouldValidate: true });
-    setValue('password', u.password, { shouldValidate: true });
   };
 
   return (
@@ -130,36 +123,6 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            {import.meta.env.DEV && (
-              <section className="mt-8 border-t border-line pt-6" aria-labelledby="demo-accounts">
-                <h2 id="demo-accounts" className="text-base font-semibold text-ink">
-                  Demo accounts
-                </h2>
-                <p className="mt-1 text-xs text-ink-soft">
-                  Dummy data for development. Select one to fill the form.
-                </p>
-                <ul className="mt-3 space-y-2">
-                  {DEMO_USERS.map((u) => (
-                    <li key={u.id}>
-                      <button
-                        type="button"
-                        onClick={() => fillDemo(u)}
-                        className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2 text-left hover:bg-canvas"
-                      >
-                        <span>
-                          <span className="block text-sm font-medium text-ink">
-                            {ROLE_CONFIG[u.role].label}
-                          </span>
-                          <span className="block text-xs text-ink-soft">{u.email}</span>
-                          <span className="block text-xs text-ink-soft">Password: {u.password}</span>
-                        </span>
-                        <span className="text-xs font-medium text-primary">Fill form</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
           </div>
         </div>
       </main>

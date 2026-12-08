@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import { buttonClasses } from '@/components/ui/Button';
-import { useAuth } from '@/features/auth/authContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 
 // The sections these point to will be added to the home page later.
@@ -66,9 +66,8 @@ export default function Navbar() {
         <nav
           id="mobile-menu"
           aria-label="Mobile"
-          className={`menu-3d absolute left-0 right-0 top-full border-b border-line bg-surface shadow-md md:hidden ${
-            open ? 'open' : ''
-          }`}
+          className={`menu-3d absolute left-0 right-0 top-full border-b border-line bg-surface shadow-md md:hidden ${open ? 'open' : ''
+            }`}
         >
           <ul className="px-4 py-2 sm:px-6">
             {NAV_LINKS.map(({ label, href }) => (

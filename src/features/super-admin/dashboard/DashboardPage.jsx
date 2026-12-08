@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Coins, UserCog, Users } from 'lucide-react';
-import { useAuth } from '@/features/auth/authContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import { useDashboard } from '@/api/super-admin.hooks';
 import { daysUntil, formatDate, formatNumber, percent } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, ProgressBar, StatCard, StatusBadge } from '../components/ui';
@@ -24,7 +24,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const query = useDashboard();
   const firstName = user.full_name.split(' ')[0];
-  const companyName = query.data?.data.company.name;
+  const companyName = query.data?.data.company?.company_name;
 
   return (
     <Page>
@@ -36,18 +36,23 @@ export default function DashboardPage() {
       <div className="mt-6">
         <QueryBoundary query={query} skeleton={<StatsSkeleton />}>
           {(d) => {
-            const { interviews, credits, subscription, company } = d;
+            const { company, subscription, credits, team, recruitment } = d;
+            const interviews = recruitment.interviews;
             const otherInterviews = Math.max(
               0,
-              interviews.total - interviews.completed - interviews.ongoing
+              interviews.total - interviews.completed - interviews.scheduled
             );
-            const creditsUsed = credits.total - credits.remaining;
+            const expiresAt = subscription?.expires_at ?? subscription?.ends_at;
 
             return (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <StatCard label="Admins" value={formatNumber(d.admins)} Icon={UserCog} />
-                  <StatCard label="Candidates" value={formatNumber(d.candidates)} Icon={Users} />
+                  <StatCard label="Admins" value={formatNumber(team.admin_count)} Icon={UserCog} />
+                  <StatCard
+                    label="Candidates"
+                    value={formatNumber(recruitment.candidates.total)}
+                    Icon={Users}
+                  />
                   <StatCard
                     label="Interviews completed"
                     value={formatNumber(interviews.completed)}
@@ -56,8 +61,8 @@ export default function DashboardPage() {
                   />
                   <StatCard
                     label="Credits remaining"
-                    value={formatNumber(credits.remaining)}
-                    hint={`of ${formatNumber(credits.total)} credits`}
+                    value={formatNumber(credits.balance)}
+                    hint={`of ${formatNumber(credits.total_issued)} credits`}
                     Icon={Coins}
                   />
                 </div>
@@ -72,13 +77,13 @@ export default function DashboardPage() {
                         barClass="bg-success"
                       />
                       <ProgressBar
-                        label="Ongoing"
-                        value={interviews.ongoing}
+                        label="Scheduled"
+                        value={interviews.scheduled}
                         total={interviews.total}
                         barClass="bg-info"
                       />
                       <ProgressBar
-                        label="Other (scheduled, cancelled, failed)"
+                        label="Other (ongoing, cancelled, failed)"
                         value={otherInterviews}
                         total={interviews.total}
                         barClass="bg-disabled"
@@ -86,17 +91,19 @@ export default function DashboardPage() {
                     </div>
                     <p className="mt-5 text-sm text-ink-soft">
                       {formatNumber(interviews.total)} interviews in total
+                      {interviews.average_score != null &&
+                        ` · average score ${Math.round(interviews.average_score)}`}
                     </p>
                   </Card>
 
                   <Card title="Credits">
-                    <p className="text-[28px] font-bold text-ink">{formatNumber(credits.remaining)}</p>
+                    <p className="text-[28px] font-bold text-ink">{formatNumber(credits.balance)}</p>
                     <p className="mb-5 text-sm text-ink-soft">credits remaining</p>
                     <ProgressBar
                       label="Used"
-                      value={creditsUsed}
-                      total={credits.total}
-                      valueText={`${formatNumber(creditsUsed)} / ${formatNumber(credits.total)}`}
+                      value={credits.total_consumed}
+                      total={credits.total_issued}
+                      valueText={`${formatNumber(credits.total_consumed)} / ${formatNumber(credits.total_issued)}`}
                     />
                   </Card>
                 </div>
@@ -105,23 +112,32 @@ export default function DashboardPage() {
                   <Card title="Company">
                     <DetailList
                       items={[
-                        { label: 'Name', value: company.name },
-                        { label: 'Email', value: company.email },
+                        { label: 'Name', value: company.company_name },
                         { label: 'Status', value: <StatusBadge status={company.status} /> },
+                        {
+                          label: 'Team',
+                          value: `${formatNumber(team.active_users)} active of ${formatNumber(team.total_users)}`,
+                        },
                       ]}
                     />
                   </Card>
 
                   <Card title="Subscription">
-                    <DetailList
-                      items={[
-                        { label: 'Plan', value: subscription.plan },
-                        { label: 'Status', value: <StatusBadge status={subscription.status} /> },
-                        { label: 'Expires', value: formatDate(subscription.expires_at) },
-                      ]}
-                    />
-                    {renewalHint(subscription.expires_at) && (
-                      <p className="mt-3 text-xs text-ink-soft">{renewalHint(subscription.expires_at)}</p>
+                    {subscription ? (
+                      <>
+                        <DetailList
+                          items={[
+                            { label: 'Plan', value: subscription.plan_name ?? subscription.plan ?? '—' },
+                            { label: 'Status', value: <StatusBadge status={subscription.status} /> },
+                            { label: 'Expires', value: formatDate(expiresAt) },
+                          ]}
+                        />
+                        {renewalHint(expiresAt) && (
+                          <p className="mt-3 text-xs text-ink-soft">{renewalHint(expiresAt)}</p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-sm text-ink-soft">No active subscription.</p>
                     )}
                   </Card>
 

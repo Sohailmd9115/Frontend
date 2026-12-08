@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { LogOut, Menu } from 'lucide-react';
-import { useAuth } from '@/features/auth/authContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import Sidebar from './Sidebar';
 import { SIDEBAR_BY_ROLE } from './sidebarItems';

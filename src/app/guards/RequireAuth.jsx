@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '@/features/auth/authContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import FullPageLoader from '@/components/feedback/FullPageLoader';
 
 export default function RequireAuth({ children }) {

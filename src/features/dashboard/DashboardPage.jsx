@@ -1,4 +1,4 @@
-import { useAuth } from '@/features/auth/authContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import { DEMO_DASHBOARDS } from '@/mocks/demoDashboards';
 
 export default function DashboardPage() {
