@@ -12,7 +12,6 @@ import {
   usePayments,
   usePlans,
   useSubscriptions,
-  useVerifyPayment,
 } from '@/api/super-admin.hooks';
 import { formatCurrency, formatDate, formatNumber, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, Select, StatCard, StatusBadge, TD, TH } from '../components/ui';
@@ -107,7 +106,6 @@ function PaymentActions({ subscription, pendingPayment, onDone }) {
   const [method, setMethod] = useState('UPI');
   const [error, setError] = useState(null);
   const create = useCreatePayment();
-  const verify = useVerifyPayment();
 
   const run = async (fn, message) => {
     setError(null);
@@ -137,7 +135,7 @@ function PaymentActions({ subscription, pendingPayment, onDone }) {
           onClick={() =>
             run(
               () => create.mutateAsync({ subscription_id: subscription.id, payment_method: method }),
-              'Payment created. Verify it to activate the subscription.'
+              'Payment created. It will activate once the master admin verifies it.'
             )
           }
         >
@@ -149,7 +147,6 @@ function PaymentActions({ subscription, pendingPayment, onDone }) {
 
   return (
     <div className="mt-5 space-y-4 border-t border-line pt-5">
-      <ActionError message={error} />
       <p className="text-sm text-ink">
         Pending payment of{' '}
         <span className="font-semibold">
@@ -157,38 +154,9 @@ function PaymentActions({ subscription, pendingPayment, onDone }) {
         </span>
         {pendingPayment.payment_method ? ` via ${titleCase(pendingPayment.payment_method)}` : ''}.
       </p>
-      <div className="flex gap-3">
-        <Button
-          className="flex-1"
-          loading={verify.isPending}
-          onClick={() =>
-            run(
-              () => verify.mutateAsync({ paymentId: pendingPayment.id, status: 'SUCCESS' }),
-              'Payment verified. Subscription is now active.'
-            )
-          }
-        >
-          Mark as paid
-        </Button>
-        <Button
-          variant="secondary"
-          className="flex-1"
-          disabled={verify.isPending}
-          onClick={() =>
-            run(
-              () =>
-                verify.mutateAsync({
-                  paymentId: pendingPayment.id,
-                  status: 'FAILED',
-                  failure_reason: 'Marked as failed by super admin',
-                }),
-              'Payment marked as failed.'
-            )
-          }
-        >
-          Mark as failed
-        </Button>
-      </div>
+      <p className="text-sm text-ink-soft">
+        Waiting for the master admin to verify this payment. Your plan activates once it is verified.
+      </p>
     </div>
   );
 }

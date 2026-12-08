@@ -3,6 +3,7 @@ import { useDashboard, useInvoices, usePayments } from '@/api/super-admin.hooks'
 import { formatCurrency, formatDate, formatNumber, percent, titleCase } from '@/utils/formatters';
 import { Card, Page, PageHeader, Pagination, ProgressBar, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState, QueryBoundary, StatsSkeleton } from '../components/feedback';
+import InvoiceModal from './InvoiceModal';
 
 const PAGE_SIZE = 10;
 
@@ -17,6 +18,7 @@ function Metric({ label, value }) {
 
 function PaymentsTable() {
   const [page, setPage] = useState(1);
+  const [invoiceId, setInvoiceId] = useState(null);
   const query = usePayments();
   const invoices = useInvoices();
 
@@ -26,7 +28,7 @@ function PaymentsTable() {
   const meta = { page, page_size: PAGE_SIZE, total: all.length };
 
   const invoiceByPayment = Object.fromEntries(
-    (invoices.data?.data ?? []).map((i) => [i.payment_id, i.invoice_number])
+    (invoices.data?.data ?? []).map((i) => [i.payment_id, i])
   );
 
   return (
@@ -62,7 +64,17 @@ function PaymentsTable() {
                       <StatusBadge status={p.status} />
                     </td>
                     <td className={TD}>
-                      {invoiceByPayment[p.id] ?? <span className="text-ink-soft">—</span>}
+                      {invoiceByPayment[p.id] ? (
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceId(invoiceByPayment[p.id].id)}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {invoiceByPayment[p.id].invoice_number}
+                        </button>
+                      ) : (
+                        <span className="text-ink-soft">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -71,6 +83,9 @@ function PaymentsTable() {
           </div>
           <Pagination meta={meta} onPageChange={setPage} />
         </>
+      )}
+      {invoiceId && (
+        <InvoiceModal invoiceId={invoiceId} onClose={() => setInvoiceId(null)} />
       )}
     </div>
   );

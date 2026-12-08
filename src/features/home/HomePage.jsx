@@ -11,9 +11,10 @@ import SiteFooter from './components/SiteFooter';
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen overflow-x-clip bg-canvas">
+    <div className="hq min-h-screen overflow-x-clip">
+      <a href="#main" className="hq-skip">Skip to content</a>
       <SiteHeader />
-      <main>
+      <main id="main">
         <Hero />
         <PlatformSection />
         <WorkflowSection />

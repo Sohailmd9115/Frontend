@@ -102,11 +102,32 @@ const live = {
   // Payments & invoices
   listPayments: () => http.get('/billing/payments'),
   createPayment: (body) => http.post('/billing/payments', body),
-  verifyPayment: (paymentId, body) => http.post(`/billing/payments/${paymentId}/verify`, body),
   getPayment: (paymentId) => http.get(`/billing/payments/${paymentId}`),
   listInvoices: () => http.get('/billing/invoices'),
+  getInvoice: (invoiceId) => http.get(`/billing/invoices/${invoiceId}`),
   generateInvoice: (paymentId) => http.post(`/billing/invoices/${paymentId}/generate`),
   getCreditBalance: () => http.get('/billing/credits/balance'),
+
+  // Audit logs & activity feed (section 5.11). Company users are scoped to their own company by the backend.
+  // The list returns { total, items } and pages with skip/limit, so convert to { data, meta } like the other lists.
+  listAuditLogs: async ({ action, entity_type, date_from, date_to, page = 1, page_size = 20 } = {}) => {
+    const p = Number(page) || 1;
+    const size = Number(page_size) || 20;
+    const res = await http.get('/audit/logs', {
+      action,
+      entity_type,
+      date_from,
+      date_to,
+      skip: (p - 1) * size,
+      limit: size,
+    });
+    return {
+      data: res.data?.items ?? [],
+      meta: { page: p, page_size: size, total: res.data?.total ?? 0 },
+    };
+  },
+  recordAuditLog: (body) => http.post('/audit/logs', body),
+  getActivityFeed: (limit = 10) => http.get('/audit/activity-feed', { limit }),
 
   
 };

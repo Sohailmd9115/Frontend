@@ -12,7 +12,7 @@ export function StatsSkeleton({ count = 4 }) {
         </div>
       ))}
     </div>
-  );
+    );  
 }
 
 export function BlockSkeleton({ rows = 6 }) {

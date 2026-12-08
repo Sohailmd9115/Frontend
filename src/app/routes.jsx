@@ -23,6 +23,7 @@ import CandidatesPage from '@/features/super-admin/candidates/CandidatesPage';
 import CandidateDetailPage from '@/features/super-admin/candidates/CandidateDetailPage';
 import BillingPage from '@/features/super-admin/billing/BillingPage';
 import UsagePage from '@/features/super-admin/usage/UsagePage';
+import SuperAdminAuditLogsPage from '@/features/super-admin/audit-logs/AuditLogsPage';
 import { ForbiddenPage, NotFoundPage } from '@/features/errors/ErrorPages';
 
 // Shown inside the layout (sidebar stays visible) for pages that are not built yet.
@@ -55,6 +56,7 @@ const superAdminChildren = [
   { path: 'candidates/:candidateJobId', element: <CandidateDetailPage /> },
   { path: 'billing', element: <BillingPage /> },
   { path: 'usage', element: <UsagePage /> },
+  { path: 'audit-logs', element: <SuperAdminAuditLogsPage /> },
 ];
 
 // One guarded portal per role: the sidebar layout wraps every page inside it.

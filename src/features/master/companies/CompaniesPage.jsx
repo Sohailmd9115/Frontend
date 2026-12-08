@@ -5,9 +5,19 @@ import Input from '@/components/ui/Input';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
 import { useCompanies, useSetCompanyStatus } from '@/api/masteradmin.hooks';
 import { COMPANY_STATUS } from '@/utils/constants';
-import { titleCase } from '@/utils/formatters';
-import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
-import { BlockSkeleton, EmptyState, ErrorState, Modal } from '../components/feedback';
+import { formatDate, titleCase } from '@/utils/formatters';
+import {
+  Modal,
+  Page,
+  PageHeader,
+  Pagination,
+  Select,
+  StatusBadge,
+  Textarea,
+  TD,
+  TH,
+} from '../components/ui';
+import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
 
 const PAGE_SIZE = 10;
 
@@ -66,7 +76,7 @@ export default function CompaniesPage() {
       await setStatus.mutateAsync({ companyId: selectedCompany.id, status, reason });
       closeStatusModal();
     } catch (error) {
-      // Error handled by mutation
+      // Keep the modal open so the user can retry.
       console.error('Failed to update company status:', error);
     }
   };
@@ -79,7 +89,9 @@ export default function CompaniesPage() {
         action={
           <Button variant="primary">
             <span className="flex items-center gap-2">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
               Add Company
             </span>
           </Button>
@@ -176,11 +188,7 @@ export default function CompaniesPage() {
                           >
                             View
                           </Link>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openStatusModal(row)}
-                          >
+                          <Button variant="ghost" size="sm" onClick={() => openStatusModal(row)}>
                             Status
                           </Button>
                         </div>
@@ -203,6 +211,7 @@ export default function CompaniesPage() {
         description={selectedCompany ? `Update status for ${selectedCompany.name}` : ''}
       >
         <StatusChangeForm
+          key={selectedCompany?.id ?? 'none'}
           company={selectedCompany}
           onSubmit={handleStatusChange}
           onClose={closeStatusModal}
@@ -228,36 +237,29 @@ function StatusChangeForm({ company, onSubmit, onClose, isLoading }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-ink">New Status</label>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-          disabled={isLoading}
-        >
-          <option value="">Select status</option>
-          {COMPANY_STATUS.map((s) => (
-            <option key={s} value={s} disabled={s === company.status}>
-              {titleCase(s)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Select
+        label="New status"
+        value={status}
+        onChange={(e) => setStatus(e.target.value)}
+        disabled={isLoading}
+      >
+        <option value="">Select status</option>
+        {COMPANY_STATUS.map((s) => (
+          <option key={s} value={s} disabled={s === company.status}>
+            {titleCase(s)}
+          </option>
+        ))}
+      </Select>
 
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-ink">Reason</label>
-        <textarea
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          placeholder="Reason for status change..."
-          className="w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary"
-          disabled={isLoading}
-        />
-      </div>
+      <Textarea
+        label="Reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="Reason for status change..."
+        disabled={isLoading}
+      />
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-line">
+      <div className="flex justify-end gap-3 border-t border-line pt-4">
         <Button type="button" variant="secondary" onClick={onClose} disabled={isLoading}>
           Cancel
         </Button>

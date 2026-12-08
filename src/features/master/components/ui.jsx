@@ -189,7 +189,9 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       <div data-role="master-admin">
         <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
         <div className="fixed inset-0 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
-          <DialogPanel className={`w-full ${MODAL_SIZES[size]} rounded-card bg-surface p-6 shadow-xl`}>
+          <DialogPanel
+            className={`w-full ${MODAL_SIZES[size] ?? MODAL_SIZES.md} rounded-card bg-surface p-6 shadow-xl`}
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <DialogTitle className="text-lg font-semibold text-ink">{title}</DialogTitle>

@@ -5,9 +5,18 @@ import Input from '@/components/ui/Input';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
 import { useUsers, useCreateUser, useUpdateUser } from '@/api/masteradmin.hooks';
 import { USER_STATUS, ROLES } from '@/utils/constants';
-import { titleCase } from '@/utils/formatters';
-import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
-import { BlockSkeleton, EmptyState, ErrorState, Modal } from '../components/feedback';
+import { formatDate, titleCase } from '@/utils/formatters';
+import {
+  Modal,
+  Page,
+  PageHeader,
+  Pagination,
+  Select,
+  StatusBadge,
+  TD,
+  TH,
+} from '../components/ui';
+import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
 
 const PAGE_SIZE = 10;
 
@@ -25,7 +34,17 @@ const ROLE_FILTERS = [
   { label: 'Admin', value: ROLES.ADMIN },
 ];
 
-const EMPTY_FILTERS = { search: '' };
+// TODO: replace with a companies API hook.
+const COMPANY_OPTIONS = [
+  { id: 'cmp_1001', name: 'Technova Solutions' },
+  { id: 'cmp_1002', name: 'Apex Digital' },
+  { id: 'cmp_1003', name: 'Nexus Innovations' },
+  { id: 'cmp_1004', name: 'Quantum Systems' },
+];
+
+const companyName = (id) => COMPANY_OPTIONS.find((c) => c.id === id)?.name ?? id;
+
+const EMPTY_FILTERS = { search: '', company_id: '' };
 
 export default function SuperAdminsPage() {
   const [tab, setTab] = useState('');
@@ -39,6 +58,7 @@ export default function SuperAdminsPage() {
   const query = useUsers({
     status: tab,
     role: roleFilter,
+    company_id: filters.company_id,
     search: debouncedSearch,
     page,
     page_size: PAGE_SIZE,
@@ -85,6 +105,7 @@ export default function SuperAdminsPage() {
       }
       closeModal();
     } catch (error) {
+      // Keep the modal open so the user can retry.
       console.error('Failed to save user:', error);
     }
   };
@@ -97,7 +118,9 @@ export default function SuperAdminsPage() {
         action={
           <Button variant="primary" onClick={openCreateModal}>
             <span className="flex items-center gap-2">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
               Add User
             </span>
           </Button>
@@ -162,10 +185,11 @@ export default function SuperAdminsPage() {
         />
         <Select label="Company" value={filters.company_id} onChange={setFilter('company_id')}>
           <option value="">All companies</option>
-          <option value="cmp_1001">Technova Solutions</option>
-          <option value="cmp_1002">Apex Digital</option>
-          <option value="cmp_1003">Nexus Innovations</option>
-          <option value="cmp_1004">Quantum Systems</option>
+          {COMPANY_OPTIONS.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
         </Select>
         {hasFilters && (
           <div className="sm:col-span-2 lg:col-span-4">
@@ -212,7 +236,7 @@ export default function SuperAdminsPage() {
                       </td>
                       <td className={TD}>
                         {row.company_id ? (
-                          <p className="text-sm text-ink">{row.company_id}</p>
+                          <p className="text-sm text-ink">{companyName(row.company_id)}</p>
                         ) : (
                           <p className="text-sm text-ink-soft">Platform-wide</p>
                         )}
@@ -265,10 +289,15 @@ export default function SuperAdminsPage() {
         open={modalOpen}
         onClose={closeModal}
         title={editingUser ? 'Edit User' : 'Create User'}
-        description={editingUser ? `Update details for ${editingUser.full_name}` : 'Create a new Super Admin or Admin account'}
+        description={
+          editingUser
+            ? `Update details for ${editingUser.full_name}`
+            : 'Create a new Super Admin or Admin account'
+        }
         size="lg"
       >
         <UserForm
+          key={editingUser?.id ?? 'new'}
           user={editingUser}
           onSubmit={handleSubmit}
           onClose={closeModal}
@@ -280,43 +309,33 @@ export default function SuperAdminsPage() {
 }
 
 function UserForm({ user, onSubmit, onClose, isLoading }) {
-  const [formData, setFormData] = useState({
-    full_name: '',
-    email: '',
-    phone: '',
-    role: ROLES.ADMIN,
-    company_id: '',
-    responsibilities: [],
-    status: 'INVITED',
-  });
-
+  const [formData, setFormData] = useState(() => ({
+    full_name: user?.full_name ?? '',
+    email: user?.email ?? '',
+    phone: user?.phone ?? '',
+    role: user?.role ?? ROLES.ADMIN,
+    company_id: user?.company_id ?? '',
+    status: user?.status ?? 'INVITED',
+  }));
+  // Kept as raw text so typing commas and spaces isn't swallowed; parsed on submit.
+  const [responsibilitiesText, setResponsibilitiesText] = useState(() =>
+    (user?.responsibilities ?? []).join(', '),
+  );
   const [password, setPassword] = useState('');
 
-  // Initialize form with existing user data when editing
-  if (user && !formData.full_name) {
-    setFormData({
-      full_name: user.full_name,
-      email: user.email,
-      phone: user.phone || '',
-      role: user.role,
-      company_id: user.company_id || '',
-      responsibilities: user.responsibilities || [],
-      status: user.status,
-    });
-  }
-
   const handleChange = (field) => (e) => {
-    if (field === 'responsibilities') {
-      const values = e.target.value.split(',').map((v) => v.trim()).filter(Boolean);
-      setFormData((prev) => ({ ...prev, [field]: values }));
-    } else {
-      setFormData((prev) => ({ ...prev, [field]: e.target.value }));
-    }
+    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const data = { ...formData };
+    const data = {
+      ...formData,
+      responsibilities: responsibilitiesText
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean),
+    };
     if (!user && password) {
       data.password = password;
     }
@@ -326,93 +345,77 @@ function UserForm({ user, onSubmit, onClose, isLoading }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Full Name</label>
-          <input
-            type="text"
-            value={formData.full_name}
-            onChange={handleChange('full_name')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            required
-            disabled={isLoading}
-          />
-        </div>
+        <Input
+          label="Full name"
+          type="text"
+          value={formData.full_name}
+          onChange={handleChange('full_name')}
+          required
+          disabled={isLoading}
+        />
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Email</label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={handleChange('email')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            required
-            disabled={isLoading || !!user} // Email cannot be changed when editing
-          />
-        </div>
+        <Input
+          label="Email"
+          type="email"
+          value={formData.email}
+          onChange={handleChange('email')}
+          required
+          disabled={isLoading || !!user} // Email cannot be changed when editing
+        />
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Phone</label>
-          <input
-            type="tel"
-            value={formData.phone}
-            onChange={handleChange('phone')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            placeholder="+91-XXXXXXXXXX"
-            disabled={isLoading}
-          />
-        </div>
+        <Input
+          label="Phone"
+          type="tel"
+          value={formData.phone}
+          onChange={handleChange('phone')}
+          placeholder="+91-XXXXXXXXXX"
+          disabled={isLoading}
+        />
 
         {!user && (
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-ink">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-              required
-              disabled={isLoading}
-              placeholder="Min 8 characters"
-            />
-          </div>
+          <Input
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            placeholder="Min 8 characters"
+            disabled={isLoading}
+          />
         )}
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Role</label>
-          <select
-            value={formData.role}
-            onChange={handleChange('role')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            disabled={isLoading || (user && user.role === 'MASTER_ADMIN')}
-          >
-            <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
-            <option value={ROLES.ADMIN}>Admin</option>
-          </select>
-        </div>
+        <Select
+          label="Role"
+          value={formData.role}
+          onChange={handleChange('role')}
+          disabled={isLoading || user?.role === 'MASTER_ADMIN'}
+        >
+          <option value={ROLES.SUPER_ADMIN}>Super Admin</option>
+          <option value={ROLES.ADMIN}>Admin</option>
+        </Select>
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Company</label>
-          <select
-            value={formData.company_id}
-            onChange={handleChange('company_id')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            disabled={isLoading}
-          >
-            <option value="">Select company (required for Super Admin/Admin)</option>
-            <option value="cmp_1001">Technova Solutions</option>
-            <option value="cmp_1002">Apex Digital</option>
-            <option value="cmp_1003">Nexus Innovations</option>
-            <option value="cmp_1004">Quantum Systems</option>
-          </select>
-        </div>
+        <Select
+          label="Company"
+          value={formData.company_id}
+          onChange={handleChange('company_id')}
+          required
+          disabled={isLoading}
+        >
+          <option value="">Select company</option>
+          {COMPANY_OPTIONS.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
 
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-sm font-medium text-ink">Responsibilities (comma-separated)</label>
-          <input
+          <Input
+            label="Responsibilities (comma-separated)"
             type="text"
-            value={formData.responsibilities.join(', ')}
-            onChange={handleChange('responsibilities')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
+            value={responsibilitiesText}
+            onChange={(e) => setResponsibilitiesText(e.target.value)}
             placeholder="e.g., PYTHON_DEVELOPER, BACKEND_DEVELOPER"
             disabled={isLoading}
           />
@@ -420,24 +423,22 @@ function UserForm({ user, onSubmit, onClose, isLoading }) {
         </div>
 
         {user && (
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-ink">Status</label>
-            <select
-              value={formData.status}
-              onChange={handleChange('status')}
-              className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-              disabled={isLoading}
-            >
-              {USER_STATUS.map((s) => (
-                <option key={s} value={s}>{titleCase(s)}</option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Status"
+            value={formData.status}
+            onChange={handleChange('status')}
+            disabled={isLoading}
+          >
+            {USER_STATUS.map((s) => (
+              <option key={s} value={s}>
+                {titleCase(s)}
+              </option>
+            ))}
+          </Select>
         )}
-
       </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-line">
+      <div className="flex justify-end gap-3 border-t border-line pt-4">
         <Button type="button" variant="secondary" onClick={onClose} disabled={isLoading}>
           Cancel
         </Button>

@@ -2,50 +2,44 @@ import { Link } from 'react-router-dom';
 import Logo from '@/components/common/Logo';
 import { NAV } from '../content';
 
-const linkClass = 'text-sm text-ink-soft transition-colors hover:text-primary';
-
 export default function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-3">
-          <div className="max-w-xs">
+    <footer className="hq-footer">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-6">
             <Logo />
-            <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+            <p className="hq-muted mt-4 max-w-sm">
               AI-powered interviews and candidate evaluation, so your team can hire faster and with more confidence.
             </p>
           </div>
 
-          <nav aria-label="Footer">
-            <h2 className="text-sm font-semibold text-ink">Explore</h2>
-            <ul className="mt-4 space-y-3">
+          <nav aria-label="Footer" className="md:col-span-3">
+            <h2>Explore</h2>
+            <ul>
               {NAV.map(({ label, href }) => (
                 <li key={href}>
-                  <a href={href} className={linkClass}>
-                    {label}
-                  </a>
+                  <a href={href}>{label}</a>
                 </li>
               ))}
             </ul>
           </nav>
 
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Account</h2>
-            <ul className="mt-4 space-y-3">
+          <div className="md:col-span-3">
+            <h2>Account</h2>
+            <ul>
               <li>
-                <Link to="/login" className={linkClass}>
-                  Sign in
-                </Link>
+                <Link to="/login">Sign in</Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-ink-soft">&copy; {year} HireIQ. All rights reserved.</p>
-          <p className="text-xs text-ink-soft">Built for modern hiring teams.</p>
+        <div className="hq-footer-base flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="hq-muted text-sm">&copy; {year} HireIQ. All rights reserved.</p>
+          <p className="hq-muted text-sm">Built for modern hiring teams.</p>
         </div>
       </div>
     </footer>

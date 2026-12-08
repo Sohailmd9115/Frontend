@@ -5,7 +5,7 @@ import useDebouncedValue from '@/hooks/useDebouncedValue';
 import { usePayments } from '@/api/masteradmin.hooks';
 import { PAYMENT_STATUS } from '@/utils/constants';
 import { formatCurrencyMinor, formatDate, titleCase } from '@/utils/formatters';
-import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
+import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH ,  Modal } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
 
 const PAGE_SIZE = 10;

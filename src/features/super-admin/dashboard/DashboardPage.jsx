@@ -1,17 +1,54 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Coins, UserCog, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth/authContext';
-import { useDashboard } from '@/api/super-admin.hooks';
-import { daysUntil, formatDate, formatNumber, percent } from '@/utils/formatters';
+import { useActivityFeed, useDashboard } from '@/api/super-admin.hooks';
+import { daysUntil, formatDate, formatDateTime, formatNumber, percent, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, ProgressBar, StatCard, StatusBadge } from '../components/ui';
-import { QueryBoundary, StatsSkeleton } from '../components/feedback';
+import { BlockSkeleton, EmptyState, QueryBoundary, StatsSkeleton } from '../components/feedback';
 
 const QUICK_LINKS = [
   { label: 'Manage admins', to: '/super-admin/admins' },
   { label: 'Review candidate results', to: '/super-admin/candidates' },
   { label: 'Billing & plans', to: '/super-admin/billing' },
   { label: 'Usage & payments', to: '/super-admin/usage' },
+  { label: 'Audit logs', to: '/super-admin/audit-logs' },
 ];
+
+function RecentActivity() {
+  const query = useActivityFeed(10);
+
+  return (
+    <Card title="Recent activity" className="mt-6">
+      <QueryBoundary query={query} skeleton={<BlockSkeleton rows={3} />}>
+        {(events) =>
+          events.length === 0 ? (
+            <EmptyState title="No activity yet" message="Interviews, payments and admin actions will appear here." />
+          ) : (
+            <ul className="divide-y divide-line">
+              {events.map((e, i) => (
+                <li
+                  key={`${e.source}-${e.entity_id}-${e.timestamp}-${i}`}
+                  className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink">{e.description}</p>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      {titleCase(e.source)}
+                      {e.actor_email && ` · ${e.actor_email}`}
+                    </p>
+                  </div>
+                  <time dateTime={e.timestamp} className="shrink-0 text-xs text-ink-soft">
+                    {formatDateTime(e.timestamp)}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </QueryBoundary>
+    </Card>
+  );
+}
 
 function renewalHint(expiresAt) {
   const days = daysUntil(expiresAt);
@@ -162,6 +199,8 @@ export default function DashboardPage() {
           }}
         </QueryBoundary>
       </div>
+
+      <RecentActivity />
     </Page>
   );
 }

@@ -1,11 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/authContext';
 import { apiErrorMessage } from '@/api/super-admin.api';
-import { useCandidate, useSetCandidateDecision, useUpdateCandidateStatus } from '@/api/super-admin.hooks';
+import {
+  useCandidate,
+  useRecordAuditLog,
+  useSetCandidateDecision,
+  useUpdateCandidateStatus,
+} from '@/api/super-admin.hooks';
 import { formatDateTime, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, Select, StatusBadge, Textarea } from '../components/ui';
 import { BlockSkeleton, NoticeBanner, QueryBoundary, useNotice } from '../components/feedback';
@@ -223,6 +228,22 @@ export default function CandidateDetailPage() {
   const query = useCandidate(candidateJobId);
   const [notice, showNotice] = useNotice();
   const name = query.data?.data.full_name;
+  const candidateId = query.data?.data.id;
+
+  // Record one CANDIDATE_PROFILE_VIEWED audit event per candidate opened. A failed log never blocks the page.
+  const recordAuditLog = useRecordAuditLog();
+  const loggedId = useRef(null);
+  useEffect(() => {
+    if (!candidateId || loggedId.current === candidateId) return;
+    loggedId.current = candidateId;
+    recordAuditLog.mutate({
+      action: 'CANDIDATE_PROFILE_VIEWED',
+      entity_type: 'CANDIDATE',
+      entity_id: candidateId,
+      description: 'Viewed candidate profile from candidate results page',
+      metadata_json: { page: 'candidate-detail' },
+    });
+  }, [candidateId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Page>

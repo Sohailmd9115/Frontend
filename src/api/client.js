@@ -6,7 +6,7 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const BASE_HEADERS = {
   'Content-Type': 'application/json',
   // Stops ngrok's free-tier "visit site" interstitial page from replacing JSON responses.
-  'ngrok-free-skip-browser-warning': 'true',
+  'ngrok-skip-browser-warning': 'true',
 };
 
 // Single entry point for all REST calls. Base URL comes from .env (VITE_API_BASE_URL).

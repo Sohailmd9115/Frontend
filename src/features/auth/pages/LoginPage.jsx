@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { forwardRef, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import Logo from '@/components/common/Logo';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
 import { useAuth } from '../authContext';
 import { ROLE_CONFIG } from '@/utils/roles';
+import '@/styles/hq-pages.css';
 
 const schema = z.object({
   email: z.string().min(1, 'Enter your email').email('Enter a valid email address'),
@@ -22,6 +21,36 @@ function messageFor(err) {
   if (err.status === undefined) return 'Cannot reach the server. Check your connection and try again.';
   return 'Something went wrong. Try again.';
 }
+
+const TextField = forwardRef(function TextField({ label, error, rightSlot, ...props }, ref) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  return (
+    <div>
+      <label htmlFor={id} className="hq-label">{label}</label>
+      <div className="hq-input-wrap">
+        <input
+          ref={ref}
+          id={id}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={`hq-input ${rightSlot ? 'hq-input-pad' : ''}`}
+          {...props}
+        />
+        {rightSlot && <div className="hq-input-slot">{rightSlot}</div>}
+      </div>
+      {error && (
+        <p id={errorId} className="hq-field-error">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+});
+
+// Decorative voice waveform, the same motif as the HireIQ mark.
+const WAVE = Array.from({ length: 44 }, (_, i) => 14 + Math.round(Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21)) * 86));
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -50,20 +79,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-sidebar p-12 lg:flex">
-        <Link to="/" aria-label="HireIQ home">
+    <div className="hq grid min-h-screen lg:grid-cols-2">
+      <aside className="hq-aside hidden flex-col justify-between p-12 lg:flex">
+        <Link to="/" aria-label="HireIQ home" className="relative self-start">
           <Logo inverted />
         </Link>
-        <div className="max-w-md">
-          <h2 className="text-[28px] font-bold leading-tight text-white">
-            Every candidate interviewed. Every decision on record.
-          </h2>
-          <p className="mt-4 text-base text-slate-300">
-            Sign in to manage jobs, interviews and results for your organization.
-          </p>
+
+        <div className="relative">
+          <h2 className="hq-display">Every candidate interviewed. Every decision on record.</h2>
+          <p className="hq-lede">Sign in to manage jobs, interviews and results for your organization.</p>
         </div>
-        <p className="text-xs text-slate-400">&copy; 2026 HireIQ</p>
+
+        <svg aria-hidden="true" className="hq-aside-wave" viewBox="0 0 440 100" preserveAspectRatio="none">
+          {WAVE.map((h, i) => (
+            <rect key={i} x={i * 10} y={50 - h / 2} width="5" height={h} rx="2.5" fill="#d2b27a" />
+          ))}
+        </svg>
+
+        <p className="hq-aside-foot">&copy; {new Date().getFullYear()} HireIQ</p>
       </aside>
 
       <main className="flex items-center justify-center px-4 py-12">
@@ -74,24 +107,19 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <div className="rounded-card border border-line bg-surface p-6 sm:p-8">
-            <h1 className="text-[28px] font-bold text-ink">Sign in</h1>
-            <p className="mt-2 text-sm text-ink-soft">
-              Use the email and password for your HireIQ account.
-            </p>
+          <div className="hq-card">
+            <h1 className="hq-display">Sign in</h1>
+            <p className="hq-muted mt-2">Use the email and password for your HireIQ account.</p>
 
             {serverError && (
-              <div
-                role="alert"
-                className="mt-6 flex items-start gap-2 rounded-lg border border-error bg-error-bg p-3 text-sm text-error-text"
-              >
+              <div role="alert" className="hq-alert">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{serverError}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-5">
-              <Input
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">
+              <TextField
                 label="Email"
                 type="email"
                 autoComplete="email"
@@ -99,7 +127,7 @@ export default function LoginPage() {
                 error={errors.email?.message}
                 {...register('email')}
               />
-              <Input
+              <TextField
                 label="Password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
@@ -110,7 +138,7 @@ export default function LoginPage() {
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
-                    className="flex h-8 w-8 items-center justify-center rounded-md text-ink-soft hover:text-ink"
+                    className="hq-icon-btn"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -118,11 +146,11 @@ export default function LoginPage() {
                 {...register('password')}
               />
 
-              <Button type="submit" className="w-full" loading={isSubmitting}>
+              <button type="submit" disabled={isSubmitting} className="hq-btn hq-btn-primary w-full">
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {isSubmitting ? 'Signing in' : 'Sign in'}
-              </Button>
+              </button>
             </form>
-
           </div>
         </div>
       </main>

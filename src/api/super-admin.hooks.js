@@ -95,6 +95,13 @@ export const usePayments = () =>
 export const useInvoices = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'invoices'], queryFn: api.listInvoices });
 
+export const useInvoice = (invoiceId) =>
+  useQuery({
+    queryKey: [ROOT, 'billing', 'invoice', invoiceId],
+    queryFn: () => api.getInvoice(invoiceId),
+    enabled: Boolean(invoiceId),
+  });
+
 export const useCreditBalance = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'credits'], queryFn: api.getCreditBalance });
 
@@ -111,6 +118,31 @@ function useBillingMutation(mutationFn) {
   });
 }
 
+// ----- Audit logs & activity feed -----
+export const useAuditLogs = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'audit-logs', params],
+    queryFn: () => api.listAuditLogs(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useActivityFeed = (limit = 10) =>
+  useQuery({
+    queryKey: [ROOT, 'activity-feed', limit],
+    queryFn: () => api.getActivityFeed(limit),
+  });
+
+export function useRecordAuditLog() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api.recordAuditLog(body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'audit-logs'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'activity-feed'] });
+    },
+  });
+}
+
 export const useCreateSubscription = () =>
   useBillingMutation(({ plan_id }) => api.createSubscription({ plan_id }));
 export const useCancelSubscription = () =>
@@ -119,5 +151,3 @@ export const useCreatePayment = () =>
   useBillingMutation(({ subscription_id, payment_method }) =>
     api.createPayment({ subscription_id, payment_method })
   );
-export const useVerifyPayment = () =>
-  useBillingMutation(({ paymentId, ...body }) => api.verifyPayment(paymentId, body));
