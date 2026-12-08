@@ -1,5 +1,6 @@
 import { RefreshCw, AlertCircle } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { apiErrorMessage } from '@/api/master.api';
 
 // ---------- Skeletons ----------
 export function StatsSkeleton({ count = 4 }) {
@@ -83,10 +84,7 @@ export function EmptyState({ title = 'No results found', message, action }) {
 
 // ---------- Error state ----------
 export function ErrorState({ error, onRetry, title = 'Something went wrong' }) {
-  const message =
-    error?.response?.data?.message ??
-    error?.message ??
-    'An unexpected error occurred. Please try again.';
+  const message = apiErrorMessage(error, 'An unexpected error occurred. Please try again.');
 
   return (
     <div className="py-12 text-center">

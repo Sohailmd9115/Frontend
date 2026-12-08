@@ -2,101 +2,54 @@ import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
-import { usePlans, useCreatePlan, useUpdatePlan } from '@/api/masteradmin.hooks';
-import { formatCurrencyMinor, titleCase } from '@/utils/formatters';
-import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH ,  Modal } from '../components/ui';
+import { apiErrorMessage, paginate } from '@/api/master.api';
+import { useCreatePlan, usePlans, useUpdatePlan } from '@/api/masteradmin.hooks';
+import { formatCurrency, formatNumber, titleCase } from '@/utils/formatters';
+import { Modal, Page, PageHeader, Pagination, Select, StatusBadge, Textarea, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
+import { FormError, LINK_BTN } from '../components/shared';
 
 const PAGE_SIZE = 10;
 
-const EMPTY_FILTERS = { search: '' };
+// features is a free-form object; this page treats it as a set of enabled flags.
+const enabledFeatures = (features) =>
+  Object.entries(features ?? {})
+    .filter(([, v]) => v)
+    .map(([k]) => k);
 
 export default function PlansPage() {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingPlan, setEditingPlan] = useState(null);
+  const [editing, setEditing] = useState(null); // null = closed, {} = create, plan = edit
 
-  const debouncedSearch = useDebouncedValue(filters.search);
-  const query = usePlans({
-    search: debouncedSearch,
-    page,
-    page_size: PAGE_SIZE,
-  });
-  const createPlan = useCreatePlan();
-  const updatePlan = useUpdatePlan();
+  const query = usePlans();
+  const term = useDebouncedValue(search).trim().toLowerCase();
 
-  const rows = query.data?.data ?? [];
-  const meta = query.data?.meta;
-
-  const setFilter = (key) => (e) => {
-    setFilters((prev) => ({ ...prev, [key]: e.target.value }));
-    setPage(1);
-  };
-  const hasFilters = Object.values(filters).some(Boolean);
-  const reset = () => {
-    setFilters(EMPTY_FILTERS);
-    setPage(1);
-  };
-
-  const openCreateModal = () => {
-    setEditingPlan(null);
-    setModalOpen(true);
-  };
-
-  const openEditModal = (plan) => {
-    setEditingPlan(plan);
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setEditingPlan(null);
-  };
-
-  const handleSubmit = async (data) => {
-    try {
-      if (editingPlan) {
-        await updatePlan.mutateAsync({ planId: editingPlan.id, ...data });
-      } else {
-        await createPlan.mutateAsync(data);
-      }
-      closeModal();
-    } catch (error) {
-      console.error('Failed to save plan:', error);
-    }
-  };
+  // GET /subscriptions/plans has no filters or pagination (inactive plans included).
+  const filtered = (query.data?.data ?? []).filter(
+    (p) => !term || p.name?.toLowerCase().includes(term) || p.code?.toLowerCase().includes(term)
+  );
+  const { data: rows, meta } = paginate(filtered, page, PAGE_SIZE);
 
   return (
     <Page>
       <PageHeader
         title="Plan Management"
-        subtitle="Manage subscription plans, pricing, and entitlements."
-        action={
-          <Button variant="primary" onClick={openCreateModal}>
-            <span className="flex items-center gap-2">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
-              Create Plan
-            </span>
-          </Button>
-        }
+        subtitle="Manage subscription plans, pricing and credits."
+        action={<Button onClick={() => setEditing({})}>Create Plan</Button>}
       />
 
-      <div className="mt-4 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
         <Input
           label="Search"
           type="search"
           placeholder="Plan name or code"
-          value={filters.search}
-          onChange={setFilter('search')}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
-        {hasFilters && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Button variant="secondary" onClick={reset}>
-              Clear filters
-            </Button>
-          </div>
-        )}
       </div>
 
       <div className="mt-6 overflow-hidden rounded-card border border-line bg-surface">
@@ -105,7 +58,7 @@ export default function PlansPage() {
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState title="No plans found" message="Try changing the search term or create a new plan." />
+          <EmptyState title="No plans found" message={search ? 'Try a different search term.' : 'Create a plan so companies can subscribe.'} />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -115,9 +68,9 @@ export default function PlansPage() {
                     <th scope="col" className={TH}>Plan</th>
                     <th scope="col" className={TH}>Code</th>
                     <th scope="col" className={TH}>Price</th>
-                    <th scope="col" className={TH}>Billing</th>
-                    <th scope="col" className={TH}>Credits</th>
-                    <th scope="col" className={TH}>Entitlements</th>
+                    <th scope="col" className={TH}>Credits / cycle</th>
+                    <th scope="col" className={TH}>Limits</th>
+                    <th scope="col" className={TH}>Features</th>
                     <th scope="col" className={TH}>Status</th>
                     <th scope="col" className={`${TH} text-right`}>
                       <span className="sr-only">Actions</span>
@@ -129,40 +82,35 @@ export default function PlansPage() {
                     <tr key={row.id}>
                       <td className={TD}>
                         <p className="font-medium text-ink">{row.name}</p>
-                        {row.description && <p className="text-xs text-ink-soft line-clamp-1">{row.description}</p>}
+                        {row.description && <p className="line-clamp-1 text-xs text-ink-soft">{row.description}</p>}
                       </td>
                       <td className={TD}>
-                        <code className="text-sm bg-canvas px-1.5 py-0.5 rounded">{row.code}</code>
+                        <code className="rounded bg-canvas px-1.5 py-0.5 text-xs">{row.code}</code>
                       </td>
-                      <td className={TD}>
-                        {formatCurrencyMinor(row.price_minor, row.currency)} / {titleCase(row.billing_period)}
+                      <td className={`${TD} whitespace-nowrap`}>
+                        {formatCurrency(row.price, 'INR')} / {row.billing_interval === 'YEARLY' ? 'year' : 'month'}
                       </td>
-                      <td className={TD}>{titleCase(row.billing_period)}</td>
-                      <td className={TD}>
-                        <span className="font-mono text-sm">{formatNumber(row.credit_limit)}</span>
+                      <td className={TD}>{formatNumber(row.credits_per_cycle)}</td>
+                      <td className={`${TD} whitespace-nowrap text-xs`}>
+                        <p>Users: {row.max_users ?? '—'}</p>
+                        <p>Jobs: {row.max_jobs ?? '—'}</p>
                       </td>
                       <td className={TD}>
                         <div className="flex flex-wrap gap-1">
-                          {Object.entries(row.entitlements_json || {}).map(([key, value]) => (
-                            <span
-                              key={key}
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs ${
-                                value ? 'bg-success-bg text-success-text' : 'bg-canvas text-ink-soft'
-                              }`}
-                            >
+                          {enabledFeatures(row.features).map((key) => (
+                            <span key={key} className="rounded-full bg-success-bg px-2 py-0.5 text-xs text-success-text">
                               {titleCase(key)}
-                              {value && <span className="ml-1">✓</span>}
                             </span>
                           ))}
                         </div>
                       </td>
                       <td className={TD}>
-                        <StatusBadge status={row.active ? 'ACTIVE' : 'INACTIVE'} />
+                        <StatusBadge status={row.is_active ? 'ACTIVE' : 'INACTIVE'} />
                       </td>
                       <td className={`${TD} text-right`}>
-                        <Button variant="ghost" size="sm" onClick={() => openEditModal(row)}>
+                        <button type="button" className={LINK_BTN} onClick={() => setEditing(row)}>
                           Edit
-                        </Button>
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -174,248 +122,130 @@ export default function PlansPage() {
         )}
       </div>
 
-      {/* Create/Edit Plan Modal */}
       <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title={editingPlan ? 'Edit Plan' : 'Create Plan'}
-        description={editingPlan ? `Update ${editingPlan.name} plan details` : 'Define a new subscription plan with pricing and entitlements'}
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={editing?.id ? 'Edit plan' : 'Create plan'}
+        description="Max users and max jobs are stored for reference; the backend does not enforce them."
         size="lg"
       >
-        <PlanForm
-          plan={editingPlan}
-          onSubmit={handleSubmit}
-          onClose={closeModal}
-          isLoading={createPlan.isPending || updatePlan.isPending}
-        />
+        {editing && <PlanForm key={editing.id ?? 'new'} plan={editing} onDone={() => setEditing(null)} />}
       </Modal>
     </Page>
   );
 }
 
-function PlanForm({ plan, onSubmit, onClose, isLoading }) {
-  const [formData, setFormData] = useState({
-    code: '',
-    name: '',
-    description: '',
-    price_minor: '',
-    currency: 'INR',
-    billing_period: 'MONTHLY',
-    credit_limit: '',
-    entitlements_json: {
-      ai_interviews: true,
-      ai_calling: false,
-      live_video_monitoring: false,
-    },
-    trial_days: 14,
-    active: true,
+function PlanForm({ plan, onDone }) {
+  const isEdit = Boolean(plan.id);
+  const [form, setForm] = useState({
+    code: plan.code ?? '',
+    name: plan.name ?? '',
+    description: plan.description ?? '',
+    price: plan.price != null ? String(plan.price) : '',
+    billing_interval: plan.billing_interval ?? 'MONTHLY',
+    credits_per_cycle: plan.credits_per_cycle != null ? String(plan.credits_per_cycle) : '0',
+    max_users: plan.max_users != null ? String(plan.max_users) : '',
+    max_jobs: plan.max_jobs != null ? String(plan.max_jobs) : '',
+    features: enabledFeatures(plan.features).join(', '),
+    is_active: plan.is_active ?? true,
   });
+  const [error, setError] = useState(null);
+  const create = useCreatePlan();
+  const update = useUpdatePlan();
+  const saving = create.isPending || update.isPending;
 
-  // Initialize form with existing plan data when editing
-  if (plan && !formData.code) {
-    setFormData({
-      code: plan.code,
-      name: plan.name,
-      description: plan.description || '',
-      price_minor: String(plan.price_minor),
-      currency: plan.currency,
-      billing_period: plan.billing_period,
-      credit_limit: String(plan.credit_limit),
-      entitlements_json: plan.entitlements_json || {},
-      trial_days: plan.trial_days || 14,
-      active: plan.active,
-    });
-  }
+  const set = (key) => (e) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
-  const handleChange = (field) => (e) => {
-    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    if (field.startsWith('entitlements_json.')) {
-      const key = field.split('.')[1];
-      setFormData((prev) => ({
-        ...prev,
-        entitlements_json: { ...prev.entitlements_json, [key]: value },
-      }));
-    } else {
-      setFormData((prev) => ({ ...prev, [field]: value }));
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    const body = {
+      name: form.name.trim(),
+      description: form.description.trim() || undefined,
+      price: Number(form.price),
+      billing_interval: form.billing_interval,
+      credits_per_cycle: Number(form.credits_per_cycle || 0),
+      max_users: form.max_users ? Number(form.max_users) : undefined,
+      max_jobs: form.max_jobs ? Number(form.max_jobs) : undefined,
+      // Comma-separated keys -> { key: true }. On update this replaces the whole object.
+      features: Object.fromEntries(
+        form.features
+          .split(',')
+          .map((f) => f.trim().toLowerCase().replace(/\s+/g, '_'))
+          .filter(Boolean)
+          .map((f) => [f, true])
+      ),
+    };
+    try {
+      if (isEdit) await update.mutateAsync({ planId: plan.id, ...body, is_active: form.is_active });
+      else await create.mutateAsync({ code: form.code.trim().toUpperCase(), ...body });
+      onDone();
+    } catch (err) {
+      setError(apiErrorMessage(err));
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const data = {
-      ...formData,
-      price_minor: Number(formData.price_minor),
-      credit_limit: Number(formData.credit_limit),
-      trial_days: Number(formData.trial_days),
-    };
-    onSubmit(data);
-  };
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
+      <FormError message={error} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Plan Code</label>
-          <input
-            type="text"
-            value={formData.code}
-            onChange={handleChange('code')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            required
-            disabled={isLoading || !!plan}
-            placeholder="e.g., starter, growth, enterprise"
-          />
-          <p className="mt-1.5 text-xs text-ink-soft">Unique identifier, cannot be changed after creation.</p>
+        <Input
+          label="Plan code"
+          value={form.code}
+          onChange={set('code')}
+          required
+          minLength={2}
+          maxLength={50}
+          placeholder="GROWTH_MONTHLY"
+          helper={isEdit ? 'The code cannot be changed.' : 'Unique, cannot be changed later.'}
+          disabled={saving || isEdit}
+        />
+        <Input label="Plan name" value={form.name} onChange={set('name')} required minLength={2} maxLength={100} disabled={saving} />
+        <Input label="Price (INR)" type="number" min="0" step="0.01" value={form.price} onChange={set('price')} required disabled={saving} />
+        <Select label="Billing interval" value={form.billing_interval} onChange={set('billing_interval')} disabled={saving}>
+          <option value="MONTHLY">Monthly (30 days)</option>
+          <option value="YEARLY">Yearly (365 days)</option>
+        </Select>
+        <Input
+          label="Credits per cycle"
+          type="number"
+          min="0"
+          value={form.credits_per_cycle}
+          onChange={set('credits_per_cycle')}
+          helper="Granted when a payment is verified."
+          disabled={saving}
+        />
+        <div className="grid grid-cols-2 gap-4">
+          <Input label="Max users" type="number" min="1" value={form.max_users} onChange={set('max_users')} disabled={saving} />
+          <Input label="Max jobs" type="number" min="1" value={form.max_jobs} onChange={set('max_jobs')} disabled={saving} />
         </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Plan Name</label>
-          <input
-            type="text"
-            value={formData.name}
-            onChange={handleChange('name')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            required
-            disabled={isLoading}
-          />
-        </div>
-
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-sm font-medium text-ink">Description</label>
-          <textarea
-            value={formData.description}
-            onChange={handleChange('description')}
-            rows={2}
-            className="w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary"
-            placeholder="Brief description of what this plan includes"
-            disabled={isLoading}
-          />
+          <Textarea label="Description" value={form.description} onChange={set('description')} rows={2} disabled={saving} />
         </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Price (in minor units)</label>
-          <input
-            type="number"
-            value={formData.price_minor}
-            onChange={handleChange('price_minor')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            required
-            min="0"
-            disabled={isLoading}
-            placeholder="499900 for ₹4,999"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Currency</label>
-          <select
-            value={formData.currency}
-            onChange={handleChange('currency')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            disabled={isLoading}
-          >
-            <option value="INR">INR (Indian Rupee)</option>
-            <option value="USD">USD (US Dollar)</option>
-            <option value="EUR">EUR (Euro)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Billing Period</label>
-          <select
-            value={formData.billing_period}
-            onChange={handleChange('billing_period')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            disabled={isLoading}
-          >
-            <option value="MONTHLY">Monthly</option>
-            <option value="YEARLY">Yearly</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Credit Limit</label>
-          <input
-            type="number"
-            value={formData.credit_limit}
-            onChange={handleChange('credit_limit')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            required
-            min="1"
-            disabled={isLoading}
-            placeholder="200"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Trial Days</label>
-          <input
-            type="number"
-            value={formData.trial_days}
-            onChange={handleChange('trial_days')}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            min="0"
-            disabled={isLoading}
-            placeholder="14"
-          />
-        </div>
-
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-sm font-medium text-ink">Entitlements</label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={formData.entitlements_json.ai_interviews}
-                onChange={handleChange('entitlements_json.ai_interviews')}
-                className="h-4 w-4 rounded border-slate-500 text-primary focus:ring-primary"
-                disabled={isLoading}
-              />
-              <span className="text-sm text-ink">AI Interviews</span>
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={formData.entitlements_json.ai_calling}
-                onChange={handleChange('entitlements_json.ai_calling')}
-                className="h-4 w-4 rounded border-slate-500 text-primary focus:ring-primary"
-                disabled={isLoading}
-              />
-              <span className="text-sm text-ink">AI Calling</span>
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={formData.entitlements_json.live_video_monitoring}
-                onChange={handleChange('entitlements_json.live_video_monitoring')}
-                className="h-4 w-4 rounded border-slate-500 text-primary focus:ring-primary"
-                disabled={isLoading}
-              />
-              <span className="text-sm text-ink">Live Video Monitoring</span>
-            </label>
-          </div>
+          <Input
+            label="Features (comma-separated)"
+            value={form.features}
+            onChange={set('features')}
+            placeholder="ai_screening, bulk_upload"
+            helper="Stored for display only; the backend does not interpret them."
+            disabled={saving}
+          />
         </div>
-
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-ink">Status</label>
-          <select
-            value={formData.active ? 'true' : 'false'}
-            onChange={(e) => handleChange('active')(e)}
-            className="w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary h-10"
-            disabled={isLoading}
-          >
-            <option value="true">Active</option>
-            <option value="false">Inactive</option>
-          </select>
-        </div>
+        {isEdit && (
+          <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
+            <input type="checkbox" checked={form.is_active} onChange={set('is_active')} disabled={saving} className="h-4 w-4" />
+            Active (inactive plans cannot be subscribed to)
+          </label>
+        )}
       </div>
-
-      <div className="flex justify-end gap-3 pt-4 border-t border-line">
-        <Button type="button" variant="secondary" onClick={onClose} disabled={isLoading}>
+      <div className="flex justify-end gap-3 border-t border-line pt-4">
+        <Button type="button" variant="secondary" onClick={onDone} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" disabled={isLoading}>
-          {isLoading ? 'Saving...' : plan ? 'Update Plan' : 'Create Plan'}
+        <Button type="submit" disabled={saving}>
+          {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Create plan'}
         </Button>
       </div>
     </form>

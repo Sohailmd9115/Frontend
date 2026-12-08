@@ -1,125 +1,67 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
-import { useCompanies, useSetCompanyStatus } from '@/api/masteradmin.hooks';
-import { COMPANY_STATUS } from '@/utils/constants';
-import { formatDate, titleCase } from '@/utils/formatters';
-import {
-  Modal,
-  Page,
-  PageHeader,
-  Pagination,
-  Select,
-  StatusBadge,
-  Textarea,
-  TD,
-  TH,
-} from '../components/ui';
+import { apiErrorMessage, paginate } from '@/api/master.api';
+import { useCompanies, useCreateCompany, useSetCompanyStatus, useUpdateCompany } from '@/api/masteradmin.hooks';
+import { formatDate } from '@/utils/formatters';
+import { Modal, Page, PageHeader, Pagination, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
+import { FilterPills, FormError, LINK_BTN } from '../components/shared';
 
 const PAGE_SIZE = 10;
 
 const TABS = [
   { label: 'All', value: '' },
   { label: 'Active', value: 'ACTIVE' },
-  { label: 'Suspended', value: 'SUSPENDED' },
   { label: 'Inactive', value: 'INACTIVE' },
 ];
 
-const EMPTY_FILTERS = { search: '' };
-
 export default function CompaniesPage() {
   const [tab, setTab] = useState('');
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [statusModalOpen, setStatusModalOpen] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState(null);
+  const [editing, setEditing] = useState(null); // null = closed, {} = create, company = edit
+  const [statusTarget, setStatusTarget] = useState(null);
 
-  const debouncedSearch = useDebouncedValue(filters.search);
-  const query = useCompanies({
-    status: tab,
-    search: debouncedSearch,
-    page,
-    page_size: PAGE_SIZE,
-  });
-  const setStatus = useSetCompanyStatus();
+  const debouncedSearch = useDebouncedValue(search).trim().toLowerCase();
+  const query = useCompanies();
 
-  const rows = query.data?.data ?? [];
-  const meta = query.data?.meta;
+  // GET /companies/ has no filters or pagination, so both happen here.
+  const filtered = (query.data?.data ?? []).filter(
+    (c) =>
+      (!tab || c.status === tab) &&
+      (!debouncedSearch ||
+        c.company_name?.toLowerCase().includes(debouncedSearch) ||
+        c.email?.toLowerCase().includes(debouncedSearch))
+  );
+  const { data: rows, meta } = paginate(filtered, page, PAGE_SIZE);
 
-  const setFilter = (key) => (e) => {
-    setFilters((prev) => ({ ...prev, [key]: e.target.value }));
-    setPage(1);
-  };
-  const hasFilters = Object.values(filters).some(Boolean) || tab;
+  const hasFilters = Boolean(tab || search);
   const reset = () => {
-    setFilters(EMPTY_FILTERS);
     setTab('');
+    setSearch('');
     setPage(1);
-  };
-
-  const openStatusModal = (company) => {
-    setSelectedCompany(company);
-    setStatusModalOpen(true);
-  };
-
-  const closeStatusModal = () => {
-    setStatusModalOpen(false);
-    setSelectedCompany(null);
-  };
-
-  const handleStatusChange = async (status, reason) => {
-    if (!selectedCompany) return;
-    try {
-      await setStatus.mutateAsync({ companyId: selectedCompany.id, status, reason });
-      closeStatusModal();
-    } catch (error) {
-      // Keep the modal open so the user can retry.
-      console.error('Failed to update company status:', error);
-    }
   };
 
   return (
     <Page>
       <PageHeader
         title="Company Management"
-        subtitle="Manage platform companies, view details, and change status."
-        action={
-          <Button variant="primary">
-            <span className="flex items-center gap-2">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              Add Company
-            </span>
-          </Button>
-        }
+        subtitle="Manage platform companies, their contact details and status."
+        action={<Button onClick={() => setEditing({})}>Add Company</Button>}
       />
 
-      <div role="group" aria-label="Company status" className="mt-6 flex flex-wrap gap-2">
-        {TABS.map(({ label, value }) => {
-          const active = tab === value;
-          return (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                setTab(value);
-                setPage(1);
-              }}
-              className={`h-9 rounded-full px-4 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-primary text-white'
-                  : 'border border-line bg-surface text-ink hover:bg-canvas'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
+      <div className="mt-6">
+        <FilterPills
+          label="Company status"
+          options={TABS}
+          value={tab}
+          onChange={(v) => {
+            setTab(v);
+            setPage(1);
+          }}
+        />
       </div>
 
       <div className="mt-4 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -127,8 +69,11 @@ export default function CompaniesPage() {
           label="Search"
           type="search"
           placeholder="Company name or email"
-          value={filters.search}
-          onChange={setFilter('search')}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
         {hasFilters && (
           <div className="sm:col-span-2 lg:col-span-4">
@@ -145,7 +90,7 @@ export default function CompaniesPage() {
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState title="No companies found" message="Try changing the filters or search term." />
+          <EmptyState title="No companies found" message={hasFilters ? 'Try changing the filters or search term.' : 'Add your first company to get started.'} />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -154,8 +99,8 @@ export default function CompaniesPage() {
                   <tr>
                     <th scope="col" className={TH}>Company</th>
                     <th scope="col" className={TH}>Contact</th>
+                    <th scope="col" className={TH}>Address</th>
                     <th scope="col" className={TH}>Status</th>
-                    <th scope="col" className={TH}>Timezone</th>
                     <th scope="col" className={TH}>Created</th>
                     <th scope="col" className={`${TH} text-right`}>
                       <span className="sr-only">Actions</span>
@@ -166,31 +111,26 @@ export default function CompaniesPage() {
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <td className={TD}>
-                        <p className="font-medium text-ink">{row.name}</p>
-                        {row.legal_name && row.legal_name !== row.name && (
-                          <p className="text-xs text-ink-soft">{row.legal_name}</p>
-                        )}
+                        <p className="font-medium text-ink">{row.company_name}</p>
+                        <p className="text-xs text-ink-soft">ID {row.id}</p>
                       </td>
                       <td className={TD}>
-                        <p className="text-sm text-ink">{row.email}</p>
+                        <p className="text-sm text-ink">{row.email ?? '—'}</p>
                         {row.phone && <p className="text-xs text-ink-soft">{row.phone}</p>}
                       </td>
+                      <td className={TD}>{row.address ?? <span className="text-ink-soft">—</span>}</td>
                       <td className={TD}>
                         <StatusBadge status={row.status} />
                       </td>
-                      <td className={TD}>{row.timezone}</td>
                       <td className={TD}>{formatDate(row.created_at)}</td>
                       <td className={`${TD} text-right`}>
-                        <div className="flex items-center justify-end gap-2">
-                          <Link
-                            to={`/master/companies/${row.id}`}
-                            className="text-sm font-medium text-primary hover:underline"
-                          >
-                            View
-                          </Link>
-                          <Button variant="ghost" size="sm" onClick={() => openStatusModal(row)}>
-                            Status
-                          </Button>
+                        <div className="flex items-center justify-end gap-4">
+                          <button type="button" className={LINK_BTN} onClick={() => setEditing(row)}>
+                            Edit
+                          </button>
+                          <button type="button" className={LINK_BTN} onClick={() => setStatusTarget(row)}>
+                            {row.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -203,70 +143,107 @@ export default function CompaniesPage() {
         )}
       </div>
 
-      {/* Status Change Modal */}
       <Modal
-        open={statusModalOpen}
-        onClose={closeStatusModal}
-        title="Change Company Status"
-        description={selectedCompany ? `Update status for ${selectedCompany.name}` : ''}
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={editing?.id ? 'Edit company' : 'Add company'}
+        size="lg"
       >
-        <StatusChangeForm
-          key={selectedCompany?.id ?? 'none'}
-          company={selectedCompany}
-          onSubmit={handleStatusChange}
-          onClose={closeStatusModal}
-          isLoading={setStatus.isPending}
-        />
+        {editing && <CompanyForm key={editing.id ?? 'new'} company={editing} onDone={() => setEditing(null)} />}
+      </Modal>
+
+      <Modal
+        open={Boolean(statusTarget)}
+        onClose={() => setStatusTarget(null)}
+        title={statusTarget?.status === 'ACTIVE' ? 'Deactivate company' : 'Activate company'}
+      >
+        {statusTarget && <StatusForm key={statusTarget.id} company={statusTarget} onDone={() => setStatusTarget(null)} />}
       </Modal>
     </Page>
   );
 }
 
-function StatusChangeForm({ company, onSubmit, onClose, isLoading }) {
-  const [status, setStatus] = useState('');
-  const [reason, setReason] = useState('');
+function CompanyForm({ company, onDone }) {
+  const isEdit = Boolean(company.id);
+  const [form, setForm] = useState({
+    company_name: company.company_name ?? '',
+    email: company.email ?? '',
+    phone: company.phone ?? '',
+    address: company.address ?? '',
+  });
+  const [error, setError] = useState(null);
+  const create = useCreateCompany();
+  const update = useUpdateCompany();
+  const saving = create.isPending || update.isPending;
 
-  const handleSubmit = (e) => {
+  const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const onSubmit = async (e) => {
     e.preventDefault();
-    if (status && reason.trim()) {
-      onSubmit(status, reason.trim());
+    setError(null);
+    // Optional fields are left out when empty; the backend rejects "" for email.
+    const body = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    try {
+      if (isEdit) await update.mutateAsync({ companyId: company.id, ...body });
+      else await create.mutateAsync(body);
+      onDone();
+    } catch (err) {
+      setError(apiErrorMessage(err));
     }
   };
 
-  if (!company) return null;
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <Select
-        label="New status"
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-        disabled={isLoading}
-      >
-        <option value="">Select status</option>
-        {COMPANY_STATUS.map((s) => (
-          <option key={s} value={s} disabled={s === company.status}>
-            {titleCase(s)}
-          </option>
-        ))}
-      </Select>
-
-      <Textarea
-        label="Reason"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        placeholder="Reason for status change..."
-        disabled={isLoading}
-      />
-
+    <form onSubmit={onSubmit} className="space-y-5">
+      <FormError message={error} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input label="Company name" value={form.company_name} onChange={set('company_name')} required minLength={2} maxLength={150} disabled={saving} />
+        <Input label="Contact email" type="email" value={form.email} onChange={set('email')} disabled={saving} />
+        <Input label="Phone" type="tel" value={form.phone} onChange={set('phone')} maxLength={20} disabled={saving} />
+        <Input label="Address" value={form.address} onChange={set('address')} disabled={saving} />
+      </div>
       <div className="flex justify-end gap-3 border-t border-line pt-4">
-        <Button type="button" variant="secondary" onClick={onClose} disabled={isLoading}>
+        <Button type="button" variant="secondary" onClick={onDone} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" disabled={isLoading || !status || !reason.trim()}>
-          {isLoading ? 'Updating...' : 'Update Status'}
+        <Button type="submit" disabled={saving}>
+          {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Add company'}
         </Button>
       </div>
     </form>
+  );
+}
+
+function StatusForm({ company, onDone }) {
+  const [error, setError] = useState(null);
+  const setStatus = useSetCompanyStatus();
+  const next = company.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+
+  const onConfirm = async () => {
+    setError(null);
+    try {
+      await setStatus.mutateAsync({ companyId: company.id, status: next });
+      onDone();
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <FormError message={error} />
+      <p className="text-sm text-ink">
+        {next === 'INACTIVE'
+          ? `${company.company_name} will be blocked from creating users, jobs, candidates, interviews, subscriptions and credit operations. Its users are not deactivated, and existing data stays readable.`
+          : `${company.company_name} will be able to create users, jobs, interviews and subscriptions again.`}
+      </p>
+      <div className="flex justify-end gap-3 border-t border-line pt-4">
+        <Button type="button" variant="secondary" onClick={onDone} disabled={setStatus.isPending}>
+          Cancel
+        </Button>
+        <Button variant={next === 'INACTIVE' ? 'destructive' : 'primary'} onClick={onConfirm} disabled={setStatus.isPending}>
+          {setStatus.isPending ? 'Updating...' : next === 'INACTIVE' ? 'Deactivate' : 'Activate'}
+        </Button>
+      </div>
+    </div>
   );
 }

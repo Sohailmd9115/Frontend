@@ -1,107 +1,56 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { masterAdminApi as api } from './master.api';
 
-// React Query hooks for every Master Admin endpoint. Each query resolves to { data, meta }.
+// React Query hooks for the Master Admin pages. Each query resolves to { data, meta }.
 const ROOT = 'master-admin';
+
+// Every write refreshes the whole Master Admin cache: lists are small and the dashboard
+// totals depend on almost everything.
+function useMasterMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [ROOT] }),
+  });
+}
 
 // ----- Dashboard -----
 export const useMasterDashboard = () =>
   useQuery({ queryKey: [ROOT, 'dashboard'], queryFn: api.getDashboard });
 
 // ----- Companies -----
-export const useCompanies = (params) =>
-  useQuery({
-    queryKey: [ROOT, 'companies', params],
-    queryFn: () => api.listCompanies(params),
-    placeholderData: keepPreviousData,
-  });
+export const useCompanies = () =>
+  useQuery({ queryKey: [ROOT, 'companies'], queryFn: api.listCompanies });
 
-export const useCompany = (companyId) =>
-  useQuery({
-    queryKey: [ROOT, 'company', companyId],
-    queryFn: () => api.getCompany(companyId),
-    enabled: Boolean(companyId),
-  });
-
-function useCompanyMutation(mutationFn) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'companies'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'company'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
-    },
-  });
+// id -> company_name, for tables that only carry company_id.
+export function useCompanyNames() {
+  const query = useCompanies();
+  const companies = query.data?.data ?? [];
+  const names = Object.fromEntries(companies.map((c) => [c.id, c.company_name]));
+  return { companies, nameOf: (id) => names[id] ?? (id != null ? `Company #${id}` : '—') };
 }
 
+export const useCreateCompany = () => useMasterMutation((body) => api.createCompany(body));
 export const useUpdateCompany = () =>
-  useCompanyMutation(({ companyId, ...body }) => api.updateCompany(companyId, body));
-
+  useMasterMutation(({ companyId, ...body }) => api.updateCompany(companyId, body));
 export const useSetCompanyStatus = () =>
-  useCompanyMutation(({ companyId, ...body }) => api.setCompanyStatus(companyId, body));
+  useMasterMutation(({ companyId, status }) => api.setCompanyStatus(companyId, { status }));
 
-// ----- Users (Super Admins / Admins) -----
-export const useUsers = (params) =>
-  useQuery({
-    queryKey: [ROOT, 'users', params],
-    queryFn: () => api.listUsers(params),
-    placeholderData: keepPreviousData,
-  });
+// ----- Users -----
+export const useUsers = () => useQuery({ queryKey: [ROOT, 'users'], queryFn: api.listUsers });
 
-export const useUser = (userId) =>
-  useQuery({
-    queryKey: [ROOT, 'user', userId],
-    queryFn: () => api.getUser(userId),
-    enabled: Boolean(userId),
-  });
-
-function useUserMutation(mutationFn) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'users'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'user'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
-    },
-  });
-}
-
-export const useCreateUser = () => useUserMutation((body) => api.createUser(body));
+export const useCreateUser = () => useMasterMutation((body) => api.createUser(body));
 export const useUpdateUser = () =>
-  useUserMutation(({ userId, ...body }) => api.updateUser(userId, body));
+  useMasterMutation(({ userId, ...body }) => api.updateUser(userId, body));
+export const useSetUserStatus = () =>
+  useMasterMutation(({ userId, status }) => api.setUserStatus(userId, { status }));
 
 // ----- Plans -----
-export const usePlans = (params) =>
-  useQuery({
-    queryKey: [ROOT, 'plans', params],
-    queryFn: () => api.listPlans(params),
-    placeholderData: keepPreviousData,
-  });
+export const usePlans = () => useQuery({ queryKey: [ROOT, 'plans'], queryFn: api.listPlans });
 
-export const usePlan = (planId) =>
-  useQuery({
-    queryKey: [ROOT, 'plan', planId],
-    queryFn: () => api.getPlan(planId),
-    enabled: Boolean(planId),
-  });
-
-function usePlanMutation(mutationFn) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'plans'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'plan'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
-    },
-  });
-}
-
-export const useCreatePlan = () => usePlanMutation((body) => api.createPlan(body));
+export const useCreatePlan = () => useMasterMutation((body) => api.createPlan(body));
 export const useUpdatePlan = () =>
-  usePlanMutation(({ planId, ...body }) => api.updatePlan(planId, body));
+  useMasterMutation(({ planId, ...body }) => api.updatePlan(planId, body));
 
 // ----- Subscriptions -----
 export const useSubscriptions = (params) =>
@@ -120,53 +69,47 @@ export const usePayments = (params) =>
   });
 
 // ----- Credits -----
-export const useCreditLedger = (companyId, params) =>
-  useQuery({
-    queryKey: [ROOT, 'credits', 'ledger', companyId, params],
-    queryFn: () => api.getCreditLedger(companyId, params),
-    placeholderData: keepPreviousData,
-    enabled: Boolean(companyId),
-  });
+export const useCreditAccounts = () =>
+  useQuery({ queryKey: [ROOT, 'credits', 'accounts'], queryFn: api.listCreditAccounts });
 
-export const useAdjustCredits = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ companyId, ...body }) => api.adjustCredits(companyId, body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'credits'] });
-      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
-    },
-  });
-};
-
-// ----- AI Calling -----
-export const useAiCalls = (params) =>
+export const useCreditTransactions = (params) =>
   useQuery({
-    queryKey: [ROOT, 'ai-calls', params],
-    queryFn: () => api.getAiCalls(params),
+    queryKey: [ROOT, 'credits', 'transactions', params],
+    queryFn: () => api.listCreditTransactions(params),
     placeholderData: keepPreviousData,
   });
 
-// ----- Interviews -----
-export const useInterviews = (params) =>
+export const useAdjustCredits = () => useMasterMutation((body) => api.adjustCredits(body));
+
+// ----- AI evaluations & usage -----
+export const useAiEvaluations = (params) =>
   useQuery({
-    queryKey: [ROOT, 'interviews', params],
-    queryFn: () => api.getInterviews(params),
+    queryKey: [ROOT, 'ai-evaluations', params],
+    queryFn: () => api.listAiEvaluations(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAiUsage = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'ai-usage', params],
+    queryFn: () => api.getAiUsage(params),
     placeholderData: keepPreviousData,
   });
 
 // ----- Reports -----
-export const useReports = (params) =>
+export const useSummaryReport = (params) =>
   useQuery({
-    queryKey: [ROOT, 'reports', params],
-    queryFn: () => api.getReports(params),
+    queryKey: [ROOT, 'reports', 'summary', params],
+    queryFn: () => api.getSummaryReport(params),
     placeholderData: keepPreviousData,
   });
 
-// ----- Audit Logs -----
+export const useExportReport = () => useMutation({ mutationFn: (params) => api.exportReport(params) });
+
+// ----- Audit logs -----
 export const useAuditLogs = (params) =>
   useQuery({
     queryKey: [ROOT, 'audit-logs', params],
-    queryFn: () => api.getAuditLogs(params),
+    queryFn: () => api.listAuditLogs(params),
     placeholderData: keepPreviousData,
   });

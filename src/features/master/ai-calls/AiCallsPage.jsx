@@ -1,218 +1,166 @@
 import { useState } from 'react';
+import { Bot, Coins, Gauge, ListChecks } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import useDebouncedValue from '@/hooks/useDebouncedValue';
-import { useAiCalls } from '@/api/masteradmin.hooks';
-import { formatCurrencyMinor, formatNumber, formatDate, formatDateTime, titleCase } from '@/utils/formatters';
-import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
-import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
+import { dayEnd, dayStart } from '@/api/master.api';
+import { useAiEvaluations, useAiUsage, useCompanyNames } from '@/api/masteradmin.hooks';
+import { formatDateTime, formatNumber, titleCase } from '@/utils/formatters';
+import { Card, DetailList, Page, PageHeader, Select, StatCard, TD, TH } from '../components/ui';
+import { BlockSkeleton, EmptyState, ErrorState, QueryBoundary, StatsSkeleton } from '../components/feedback';
+import { SimplePager } from '../components/shared';
 
-const PAGE_SIZE = 10;
+// The backend has no AI calling endpoints. This page shows what it does track:
+// AI evaluations (GET /ai/evaluations) and their usage totals (GET /analytics/ai-usage).
 
-const TABS = [
-  { label: 'All', value: '' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Failed', value: 'FAILED' },
-  { label: 'In Progress', value: 'IN_PROGRESS' },
-];
+const PAGE_SIZE = 20;
+const TYPES = ['INTERVIEW_EVALUATION', 'RESUME_SCREENING'];
+const RECOMMENDATIONS = ['STRONG_HIRE', 'HIRE', 'HOLD', 'NO_HIRE'];
+const EMPTY_FILTERS = { company_id: '', evaluation_type: '', recommendation: '', from: '', to: '' };
 
-const EMPTY_FILTERS = { company_id: '', agent_id: '', candidate_id: '', interview_id: '', from: '', to: '' };
+const countRows = (obj) => Object.entries(obj ?? {}).map(([k, v]) => ({ label: titleCase(k), value: formatNumber(v) }));
 
 export default function AiCallsPage() {
-  const [tab, setTab] = useState('');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
+  const { companies, nameOf } = useCompanyNames();
 
-  const debouncedCompanyId = useDebouncedValue(filters.company_id);
-  const debouncedAgentId = useDebouncedValue(filters.agent_id);
-  const debouncedCandidateId = useDebouncedValue(filters.candidate_id);
-  const debouncedInterviewId = useDebouncedValue(filters.interview_id);
-  const debouncedFrom = useDebouncedValue(filters.from);
-  const debouncedTo = useDebouncedValue(filters.to);
-  const query = useAiCalls({
-    status: tab,
-    company_id: debouncedCompanyId,
-    agent_id: debouncedAgentId,
-    candidate_id: debouncedCandidateId,
-    interview_id: debouncedInterviewId,
-    from: debouncedFrom,
-    to: debouncedTo,
+  // Usage totals take company and dates; the evaluations list takes company, type and recommendation.
+  const usage = useAiUsage({
+    company_id: filters.company_id,
+    date_from: dayStart(filters.from),
+    date_to: dayEnd(filters.to),
+  });
+  const query = useAiEvaluations({
+    company_id: filters.company_id,
+    evaluation_type: filters.evaluation_type,
+    recommendation: filters.recommendation,
     page,
     page_size: PAGE_SIZE,
   });
-
   const rows = query.data?.data ?? [];
-  const meta = query.data?.meta;
 
   const setFilter = (key) => (e) => {
     setFilters((prev) => ({ ...prev, [key]: e.target.value }));
     setPage(1);
   };
-  const hasFilters = Object.values(filters).some(Boolean) || tab;
-  const reset = () => {
-    setFilters(EMPTY_FILTERS);
-    setTab('');
-    setPage(1);
-  };
-
-  // Calculate stats
-  const totalCalls = rows.length;
-  const completedCalls = rows.filter((r) => r.status === 'COMPLETED').length;
-  const failedCalls = rows.filter((r) => r.status === 'FAILED').length;
-  const totalDuration = rows.reduce((sum, r) => sum + (r.duration_seconds || 0), 0);
-  const avgDuration = totalCalls ? Math.round(totalDuration / totalCalls) : 0;
+  const hasFilters = Object.values(filters).some(Boolean);
 
   return (
     <Page>
-      <PageHeader
-        title="AI Calling Overview"
-        subtitle="Platform-wide AI calling activity and usage."
-      />
+      <PageHeader title="AI Calling Overview" subtitle="AI interview evaluations and resume screenings across companies." />
 
-      {/* Stats Cards */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-sm text-ink-soft">Total Calls</p>
-          <p className="mt-1 text-[28px] font-bold text-ink">{formatNumber(totalCalls)}</p>
-        </div>
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-sm text-ink-soft">Completed</p>
-          <p className="mt-1 text-[28px] font-bold text-success-text">{formatNumber(completedCalls)}</p>
-        </div>
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-sm text-ink-soft">Failed</p>
-          <p className="mt-1 text-[28px] font-bold text-error-text">{formatNumber(failedCalls)}</p>
-        </div>
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-sm text-ink-soft">Avg Duration</p>
-          <p className="mt-1 text-[28px] font-bold text-ink">{avgDuration}s</p>
-        </div>
-      </div>
-
-      <div role="group" aria-label="Call status" className="mt-6 flex flex-wrap gap-2">
-        {TABS.map(({ label, value }) => {
-          const active = tab === value;
-          return (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                setTab(value);
-                setPage(1);
-              }}
-              className={`h-9 rounded-full px-4 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-primary text-white'
-                  : 'border border-line bg-surface text-ink hover:bg-canvas'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-4 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="mt-6 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-5">
         <Select label="Company" value={filters.company_id} onChange={setFilter('company_id')}>
           <option value="">All companies</option>
-          <option value="cmp_1001">Technova Solutions</option>
-          <option value="cmp_1002">Apex Digital</option>
-          <option value="cmp_1003">Nexus Innovations</option>
-          <option value="cmp_1004">Quantum Systems</option>
+          {companies.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.company_name}
+            </option>
+          ))}
         </Select>
-        <Input label="Agent ID" type="search" placeholder="Agent ID" value={filters.agent_id} onChange={setFilter('agent_id')} />
-        <Input label="Candidate ID" type="search" placeholder="Candidate ID" value={filters.candidate_id} onChange={setFilter('candidate_id')} />
-        <Input label="Interview ID" type="search" placeholder="Interview ID" value={filters.interview_id} onChange={setFilter('interview_id')} />
-        <Input label="From" type="date" value={filters.from} max={filters.to || undefined} onChange={setFilter('from')} />
-        <Input label="To" type="date" value={filters.to} min={filters.from || undefined} onChange={setFilter('to')} />
+        <Select label="Type" value={filters.evaluation_type} onChange={setFilter('evaluation_type')}>
+          <option value="">All types</option>
+          {TYPES.map((t) => (
+            <option key={t} value={t}>
+              {titleCase(t)}
+            </option>
+          ))}
+        </Select>
+        <Select label="Recommendation" value={filters.recommendation} onChange={setFilter('recommendation')}>
+          <option value="">All</option>
+          {RECOMMENDATIONS.map((r) => (
+            <option key={r} value={r}>
+              {titleCase(r)}
+            </option>
+          ))}
+        </Select>
+        <Input label="Usage from" type="date" value={filters.from} max={filters.to || undefined} onChange={setFilter('from')} />
+        <Input label="Usage to" type="date" value={filters.to} min={filters.from || undefined} onChange={setFilter('to')} />
         {hasFilters && (
-          <div className="sm:col-span-2 lg:col-span-6">
-            <Button variant="secondary" onClick={reset}>
+          <div className="sm:col-span-2 lg:col-span-5">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFilters(EMPTY_FILTERS);
+                setPage(1);
+              }}
+            >
               Clear filters
             </Button>
           </div>
         )}
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-card border border-line bg-surface">
+      <div className="mt-6">
+        <QueryBoundary query={usage} skeleton={<StatsSkeleton count={4} />}>
+          {({ data: u }) => (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard label="Total evaluations" value={formatNumber(u.total_evaluations)} Icon={ListChecks} />
+                <StatCard label="Average score" value={u.average_score != null ? Math.round(u.average_score) : '—'} hint="out of 100" Icon={Gauge} />
+                <StatCard label="Credits used" value={formatNumber(u.total_credits_used)} Icon={Coins} />
+                <StatCard label="Providers" value={formatNumber(Object.keys(u.by_provider ?? {}).length)} hint={Object.keys(u.by_provider ?? {}).map(titleCase).join(', ') || undefined} Icon={Bot} />
+              </div>
+              <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                <Card title="By type">
+                  {Object.keys(u.by_type ?? {}).length ? <DetailList items={countRows(u.by_type)} /> : <p className="text-sm text-ink-soft">No evaluations yet.</p>}
+                </Card>
+                <Card title="By recommendation">
+                  {Object.keys(u.by_recommendation ?? {}).length ? <DetailList items={countRows(u.by_recommendation)} /> : <p className="text-sm text-ink-soft">No evaluations yet.</p>}
+                </Card>
+              </div>
+            </>
+          )}
+        </QueryBoundary>
+      </div>
+
+      <h2 className="mt-8 text-base font-semibold text-ink">Evaluations</h2>
+      <div className="mt-4 overflow-hidden rounded-card border border-line bg-surface">
         {query.isPending ? (
           <BlockSkeleton rows={6} />
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState title="No AI calls found" message="Try changing the filters or date range." />
+          <EmptyState title="No evaluations found" message={hasFilters ? 'Try changing the filters.' : 'AI evaluations appear here once interviews or resumes are evaluated.'} />
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1000px]">
+              <table className="w-full min-w-[960px]">
                 <thead className="border-b border-line bg-canvas">
                   <tr>
-                    <th scope="col" className={TH}>Call ID</th>
+                    <th scope="col" className={TH}>Date</th>
                     <th scope="col" className={TH}>Company</th>
-                    <th scope="col" className={TH}>Agent</th>
+                    <th scope="col" className={TH}>Type</th>
                     <th scope="col" className={TH}>Candidate</th>
-                    <th scope="col" className={TH}>Interview</th>
-                    <th scope="col" className={TH}>Status</th>
-                    <th scope="col" className={TH}>Duration</th>
-                    <th scope="col" className={TH}>Cost</th>
-                    <th scope="col" className={TH}>Started</th>
-                    <th scope="col" className={`${TH} text-right`}>
-                      <span className="sr-only">Details</span>
-                    </th>
+                    <th scope="col" className={TH}>Score</th>
+                    <th scope="col" className={TH}>Recommendation</th>
+                    <th scope="col" className={TH}>Provider</th>
+                    <th scope="col" className={TH}>Credits</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {rows.map((row) => (
                     <tr key={row.id}>
+                      <td className={`${TD} whitespace-nowrap`}>{formatDateTime(row.created_at)}</td>
+                      <td className={TD}>{nameOf(row.company_id)}</td>
+                      <td className={TD}>{titleCase(row.evaluation_type)}</td>
                       <td className={TD}>
-                        <code className="text-sm bg-canvas px-1.5 py-0.5 rounded">{row.id}</code>
+                        #{row.candidate_id}
+                        {row.interview_id != null && <p className="text-xs text-ink-soft">Interview #{row.interview_id}</p>}
                       </td>
-                      <td className={TD}>{row.company_id}</td>
+                      <td className={`${TD} font-medium`}>{row.overall_score != null ? Math.round(row.overall_score) : '—'}</td>
+                      <td className={TD}>{titleCase(row.recommendation)}</td>
                       <td className={TD}>
-                        <code className="text-sm bg-canvas px-1.5 py-0.5 rounded">{row.agent_id}</code>
+                        {titleCase(row.provider)}
+                        {row.model_name && <p className="text-xs text-ink-soft">{row.model_name}</p>}
                       </td>
-                      <td className={TD}>
-                        {row.candidate_id ? (
-                          <code className="text-sm bg-canvas px-1.5 py-0.5 rounded">{row.candidate_id}</code>
-                        ) : (
-                          <span className="text-ink-soft">—</span>
-                        )}
-                      </td>
-                      <td className={TD}>
-                        {row.interview_id ? (
-                          <code className="text-sm bg-canvas px-1.5 py-0.5 rounded">{row.interview_id}</code>
-                        ) : (
-                          <span className="text-ink-soft">—</span>
-                        )}
-                      </td>
-                      <td className={TD}>
-                        <StatusBadge status={row.status} />
-                      </td>
-                      <td className={TD}>
-                        {row.duration_seconds ? `${row.duration_seconds}s` : <span className="text-ink-soft">—</span>}
-                      </td>
-                      <td className={TD}>
-                        {row.usage_json?.cost_minor ? (
-                          formatCurrencyMinor(row.usage_json.cost_minor)
-                        ) : (
-                          <span className="text-ink-soft">—</span>
-                        )}
-                      </td>
-                      <td className={TD}>{formatDateTime(row.started_at)}</td>
-                      <td className={`${TD} text-right`}>
-                        {row.error_code && (
-                          <span className="inline-flex items-center rounded-full bg-error-bg px-2 py-0.5 text-xs font-medium text-error-text">
-                            {row.error_code}
-                          </span>
-                        )}
-                      </td>
+                      <td className={TD}>{formatNumber(row.credits_used)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <Pagination meta={meta} onPageChange={setPage} />
+            <SimplePager meta={query.data?.meta} onPageChange={setPage} disabled={query.isFetching} />
           </>
         )}
       </div>

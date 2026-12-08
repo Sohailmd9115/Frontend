@@ -1,99 +1,80 @@
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import useDebouncedValue from '@/hooks/useDebouncedValue';
-import { useSubscriptions } from '@/api/masteradmin.hooks';
-import { SUBSCRIPTION_STATUS } from '@/utils/constants';
-import { formatDate, titleCase } from '@/utils/formatters';
+import { paginate } from '@/api/master.api';
+import { useCompanyNames, usePlans, useSubscriptions } from '@/api/masteradmin.hooks';
+import { formatDate } from '@/utils/formatters';
 import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
+import { FilterPills } from '../components/shared';
 
 const PAGE_SIZE = 10;
 
 const TABS = [
   { label: 'All', value: '' },
-  ...SUBSCRIPTION_STATUS.map((s) => ({ label: titleCase(s), value: s })),
+  { label: 'Active', value: 'ACTIVE' },
+  { label: 'Pending payment', value: 'PENDING_PAYMENT' },
+  { label: 'Cancelled', value: 'CANCELLED' },
 ];
 
-const EMPTY_FILTERS = { company_id: '', plan_id: '' };
+const EMPTY_FILTERS = { status: '', company_id: '', plan_id: '' };
 
 export default function SubscriptionsPage() {
-  const [tab, setTab] = useState('');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
 
-  const debouncedCompanyId = useDebouncedValue(filters.company_id);
-  const debouncedPlanId = useDebouncedValue(filters.plan_id);
-  const query = useSubscriptions({
-    status: tab,
-    company_id: debouncedCompanyId,
-    plan_id: debouncedPlanId,
-    page,
-    page_size: PAGE_SIZE,
-  });
+  // company_id is the only filter the backend supports; status and plan are filtered here.
+  const query = useSubscriptions({ company_id: filters.company_id });
+  const plansQuery = usePlans();
+  const { companies, nameOf } = useCompanyNames();
 
-  const rows = query.data?.data ?? [];
-  const meta = query.data?.meta;
+  const plans = plansQuery.data?.data ?? [];
+  const planName = (id) => plans.find((p) => p.id === id)?.name ?? `Plan #${id}`;
 
-  const setFilter = (key) => (e) => {
-    setFilters((prev) => ({ ...prev, [key]: e.target.value }));
+  const filtered = (query.data?.data ?? []).filter(
+    (s) => (!filters.status || s.status === filters.status) && (!filters.plan_id || String(s.plan_id) === filters.plan_id)
+  );
+  const { data: rows, meta } = paginate(filtered, page, PAGE_SIZE);
+
+  const setFilter = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
   };
-  const hasFilters = Object.values(filters).some(Boolean) || tab;
-  const reset = () => {
-    setFilters(EMPTY_FILTERS);
-    setTab('');
-    setPage(1);
-  };
+  const hasFilters = Object.values(filters).some(Boolean);
 
   return (
     <Page>
-      <PageHeader
-        title="Subscription Management"
-        subtitle="View and manage subscriptions across all companies."
-      />
+      <PageHeader title="Subscription Management" subtitle="Company subscriptions across the platform, newest first." />
 
-      <div role="group" aria-label="Subscription status" className="mt-6 flex flex-wrap gap-2">
-        {TABS.map(({ label, value }) => {
-          const active = tab === value;
-          return (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                setTab(value);
-                setPage(1);
-              }}
-              className={`h-9 rounded-full px-4 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-primary text-white'
-                  : 'border border-line bg-surface text-ink hover:bg-canvas'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
+      <div className="mt-6">
+        <FilterPills label="Subscription status" options={TABS} value={filters.status} onChange={(v) => setFilter('status', v)} />
       </div>
 
       <div className="mt-4 grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Select label="Company" value={filters.company_id} onChange={setFilter('company_id')}>
+        <Select label="Company" value={filters.company_id} onChange={(e) => setFilter('company_id', e.target.value)}>
           <option value="">All companies</option>
-          <option value="cmp_1001">Technova Solutions</option>
-          <option value="cmp_1002">Apex Digital</option>
-          <option value="cmp_1003">Nexus Innovations</option>
-          <option value="cmp_1004">Quantum Systems</option>
+          {companies.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.company_name}
+            </option>
+          ))}
         </Select>
-        <Select label="Plan" value={filters.plan_id} onChange={setFilter('plan_id')}>
+        <Select label="Plan" value={filters.plan_id} onChange={(e) => setFilter('plan_id', e.target.value)}>
           <option value="">All plans</option>
-          <option value="plan_00">Starter</option>
-          <option value="plan_01">Growth</option>
-          <option value="plan_02">Enterprise</option>
+          {plans.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
         </Select>
         {hasFilters && (
           <div className="sm:col-span-2 lg:col-span-4">
-            <Button variant="secondary" onClick={reset}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFilters(EMPTY_FILTERS);
+                setPage(1);
+              }}
+            >
               Clear filters
             </Button>
           </div>
@@ -106,46 +87,37 @@ export default function SubscriptionsPage() {
         ) : query.isError ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState title="No subscriptions found" message="Try changing the filters." />
+          <EmptyState title="No subscriptions found" message={hasFilters ? 'Try changing the filters.' : 'Subscriptions appear here once a company subscribes to a plan.'} />
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px]">
+              <table className="w-full min-w-[860px]">
                 <thead className="border-b border-line bg-canvas">
                   <tr>
-                    <th scope="col" className={TH}>Subscription</th>
+                    <th scope="col" className={TH}>ID</th>
                     <th scope="col" className={TH}>Company</th>
                     <th scope="col" className={TH}>Plan</th>
                     <th scope="col" className={TH}>Status</th>
-                    <th scope="col" className={TH}>Period</th>
-                    <th scope="col" className={TH}>Renewal</th>
-                    <th scope="col" className={`${TH} text-right`}>
-                      <span className="sr-only">Actions</span>
-                    </th>
+                    <th scope="col" className={TH}>Starts</th>
+                    <th scope="col" className={TH}>Ends</th>
+                    <th scope="col" className={TH}>Created</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <td className={TD}>
-                        <code className="text-sm bg-canvas px-1.5 py-0.5 rounded">{row.id}</code>
-                      </td>
-                      <td className={TD}>{row.company_id}</td>
-                      <td className={TD}>{row.plan_name}</td>
+                      <td className={`${TD} font-medium`}>#{row.id}</td>
+                      <td className={TD}>{nameOf(row.company_id)}</td>
+                      <td className={TD}>{planName(row.plan_id)}</td>
                       <td className={TD}>
                         <StatusBadge status={row.status} />
                       </td>
+                      <td className={TD}>{formatDate(row.starts_at)}</td>
                       <td className={TD}>
-                        {formatDate(row.starts_at)} – {formatDate(row.expires_at)}
+                        {formatDate(row.ends_at)}
+                        {row.cancelled_at && <p className="text-xs text-ink-soft">Cancelled {formatDate(row.cancelled_at)}</p>}
                       </td>
-                      <td className={TD}>
-                        {row.renewal_at ? formatDate(row.renewal_at) : <span className="text-ink-soft">—</span>}
-                      </td>
-                      <td className={`${TD} text-right`}>
-                        <Button variant="ghost" size="sm" disabled>
-                          View
-                        </Button>
-                      </td>
+                      <td className={TD}>{formatDate(row.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
