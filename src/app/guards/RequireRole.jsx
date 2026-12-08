@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/features/auth/AuthContext';
+import { useAuth } from '@/features/auth/authContext';
 
 export default function RequireRole({ roles, children }) {
   const { user } = useAuth();

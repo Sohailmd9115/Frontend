@@ -95,6 +95,9 @@ export const usePayments = () =>
 export const useInvoices = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'invoices'], queryFn: api.listInvoices });
 
+export const useCreditBalance = () =>
+  useQuery({ queryKey: [ROOT, 'billing', 'credits'], queryFn: api.getCreditBalance });
+
 // Any billing change can affect the overview, lists, dashboard and usage numbers.
 function useBillingMutation(mutationFn) {
   const queryClient = useQueryClient();

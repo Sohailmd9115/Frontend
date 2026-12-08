@@ -8,6 +8,7 @@ import {
   useCancelSubscription,
   useCreatePayment,
   useCreateSubscription,
+  useInvoices,
   usePayments,
   usePlans,
   useSubscriptions,
@@ -26,6 +27,15 @@ const DEFAULT_CURRENCY = 'INR';
 
 const date = (value) => (value ? formatDate(value) : '—');
 
+// The backend sends features as an object ({ ai_screening: true }); the mock data uses an array.
+const featureList = (features) => {
+  if (Array.isArray(features)) return features;
+  if (features && typeof features === 'object') {
+    return Object.entries(features).filter(([, on]) => Boolean(on)).map(([key]) => key);
+  }
+  return [];
+};
+
 function ActionError({ message }) {
   if (!message) return null;
   return (
@@ -38,10 +48,9 @@ function ActionError({ message }) {
 
 function PlanCard({ plan, isCurrent, canSubscribe, subscribing, onSubscribe }) {
   const credits = plan.credits_per_cycle ?? plan.credit_limit;
-  const features = Array.isArray(plan.features) ? plan.features : [];
-  const period = plan.billing_period
-    ? PERIOD[plan.billing_period] ?? titleCase(plan.billing_period).toLowerCase()
-    : null;
+  const features = featureList(plan.features);
+  const interval = plan.billing_interval ?? plan.billing_period;
+  const period = interval ? PERIOD[interval] ?? titleCase(interval).toLowerCase() : null;
 
   return (
     <div
@@ -61,8 +70,19 @@ function PlanCard({ plan, isCurrent, canSubscribe, subscribing, onSubscribe }) {
         {formatCurrency(plan.price, plan.currency ?? DEFAULT_CURRENCY)}
         {period && <span className="text-sm font-normal text-ink-soft"> / {period}</span>}
       </p>
+      {plan.description && <p className="mt-2 text-sm text-ink-soft">{plan.description}</p>}
       {credits != null && (
         <p className="mt-1 text-sm text-ink-soft">{formatNumber(credits)} credits included</p>
+      )}
+      {(plan.max_users != null || plan.max_jobs != null) && (
+        <p className="mt-1 text-sm text-ink-soft">
+          {[
+            plan.max_users != null && `Up to ${formatNumber(plan.max_users)} users`,
+            plan.max_jobs != null && `${formatNumber(plan.max_jobs)} jobs`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       )}
       {features.length > 0 && (
         <ul className="mt-4 space-y-2 border-t border-line pt-4">
@@ -228,6 +248,7 @@ export default function BillingPage() {
   const plans = usePlans();
   const subscriptions = useSubscriptions();
   const payments = usePayments();
+  const invoices = useInvoices();
   const createSubscription = useCreateSubscription();
   const [notice, showNotice] = useNotice();
   const [subscribeError, setSubscribeError] = useState(null);
@@ -241,6 +262,11 @@ export default function BillingPage() {
   const pendingPayment = current
     ? paymentRows.find((p) => p.subscription_id === current.id && p.status === 'PENDING')
     : undefined;
+
+  // Invoices are optional extras: if they fail to load the payment history still renders.
+  const invoiceByPayment = Object.fromEntries(
+    (invoices.data?.data ?? []).map((inv) => [inv.payment_id, inv])
+  );
 
   const planName = (sub) => plansById[sub.plan_id]?.name ?? `Plan #${sub.plan_id}`;
 
@@ -401,6 +427,60 @@ export default function BillingPage() {
                 </div>
               </div>
             )}
+          </QueryBoundary>
+        </div>
+      </section>
+
+      <section className="mt-8" aria-labelledby="payments-heading">
+        <h2 id="payments-heading" className="text-base font-semibold text-ink">
+          Payments & invoices
+        </h2>
+        <div className="mt-4">
+          <QueryBoundary
+            query={payments}
+            skeleton={<div className="rounded-card border border-line bg-surface"><BlockSkeleton rows={4} /></div>}
+          >
+            {(rows) =>
+              rows.length === 0 ? (
+                <div className="rounded-card border border-line bg-surface">
+                  <EmptyState title="No payments yet" />
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-card border border-line bg-surface">
+                  <table className="w-full min-w-[640px]">
+                    <thead className="border-b border-line bg-canvas">
+                      <tr>
+                        <th scope="col" className={TH}>Date</th>
+                        <th scope="col" className={TH}>Plan</th>
+                        <th scope="col" className={TH}>Amount</th>
+                        <th scope="col" className={TH}>Method</th>
+                        <th scope="col" className={TH}>Status</th>
+                        <th scope="col" className={TH}>Invoice</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {rows.map((p) => {
+                        const sub = subs.find((s) => s.id === p.subscription_id);
+                        return (
+                          <tr key={p.id}>
+                            <td className={TD}>{date(p.paid_at ?? p.created_at)}</td>
+                            <td className={TD}>{sub ? planName(sub) : '—'}</td>
+                            <td className={`${TD} font-medium`}>
+                              {formatCurrency(p.amount, p.currency ?? DEFAULT_CURRENCY)}
+                            </td>
+                            <td className={TD}>{p.payment_method ? titleCase(p.payment_method) : '—'}</td>
+                            <td className={TD}>
+                              <StatusBadge status={p.status} />
+                            </td>
+                            <td className={TD}>{invoiceByPayment[p.id]?.invoice_number ?? '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            }
           </QueryBoundary>
         </div>
       </section>

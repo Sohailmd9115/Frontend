@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import { useAuth } from '@/features/auth/AuthContext';
+import { useAuth } from '@/features/auth/authContext';
 import { apiErrorMessage } from '@/api/super-admin.api';
 import { useCandidate, useSetCandidateDecision, useUpdateCandidateStatus } from '@/api/super-admin.hooks';
 import { formatDateTime, titleCase } from '@/utils/formatters';

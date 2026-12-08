@@ -89,8 +89,10 @@ const live = {
   // Billing overview
   getBillingOverview: () => http.get('/analytics/billing'),
 
-  // Plans: the plans endpoint wasn't in the docs, so this path is a guess.
-  getPlans: () => http.get('/plans/'),
+  // Plans (section 5.7). Master Admin creates them; Super Admin only reads. Inactive plans are included,
+  // so the UI filters on is_active.
+  getPlans: () => http.get('/subscriptions/plans'),
+  getPlan: (planId) => http.get(`/subscriptions/plans/${planId}`),
 
   // Subscriptions (flat arrays, no pagination)
   listSubscriptions: () => http.get('/subscriptions/'),
@@ -101,7 +103,10 @@ const live = {
   listPayments: () => http.get('/billing/payments'),
   createPayment: (body) => http.post('/billing/payments', body),
   verifyPayment: (paymentId, body) => http.post(`/billing/payments/${paymentId}/verify`, body),
+  getPayment: (paymentId) => http.get(`/billing/payments/${paymentId}`),
   listInvoices: () => http.get('/billing/invoices'),
+  generateInvoice: (paymentId) => http.post(`/billing/invoices/${paymentId}/generate`),
+  getCreditBalance: () => http.get('/billing/credits/balance'),
 
   
 };
@@ -116,5 +121,12 @@ export const superAdminApi = USE_MOCKS ? { ...live, ...mockOtherPages } : live;
 
 // Readable message from an axios error (or a mock error).
 export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  return error?.response?.data?.detail ?? error?.response?.data?.message ?? error?.message ?? fallback;
+  const detail = error?.response?.data?.detail;
+  // 422 responses return an array of { loc, msg } objects instead of a string.
+  if (Array.isArray(detail)) {
+    const text = detail.map((d) => d?.msg).filter(Boolean).join('. ');
+    if (text) return text;
+  }
+  if (typeof detail === 'string') return detail;
+  return error?.response?.data?.message ?? error?.message ?? fallback;
 }

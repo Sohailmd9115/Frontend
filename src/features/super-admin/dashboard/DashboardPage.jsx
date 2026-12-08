@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Coins, UserCog, Users } from 'lucide-react';
-import { useAuth } from '@/features/auth/AuthContext';
+import { useAuth } from '@/features/auth/authContext';
 import { useDashboard } from '@/api/super-admin.hooks';
 import { daysUntil, formatDate, formatNumber, percent } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, ProgressBar, StatCard, StatusBadge } from '../components/ui';
