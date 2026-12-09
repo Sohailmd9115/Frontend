@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import './home.css';
 import SiteHeader from './components/SiteHeader';
 import Hero from './components/Hero';
@@ -8,22 +9,27 @@ import ReportsSection from './components/ReportsSection';
 import FaqSection from './components/FaqSection';
 import CtaSection from './components/CtaSection';
 import SiteFooter from './components/SiteFooter';
+import DemoBookingModal from './components/DemoBookingModal';
 
 export default function HomePage() {
+  const [demoOpen, setDemoOpen] = useState(false);
+  const openDemo = () => setDemoOpen(true);
+
   return (
-    <div className="hq min-h-screen overflow-x-clip">
+    <div className="hq hq-home min-h-screen overflow-x-clip">
       <a href="#main" className="hq-skip">Skip to content</a>
-      <SiteHeader />
+      <SiteHeader onBookDemo={openDemo} />
       <main id="main">
-        <Hero />
+        <Hero onBookDemo={openDemo} />
         <PlatformSection />
         <WorkflowSection />
         <WhySection />
         <ReportsSection />
         <FaqSection />
-        <CtaSection />
+        <CtaSection onBookDemo={openDemo} />
       </main>
       <SiteFooter />
+      <DemoBookingModal open={demoOpen} onClose={() => setDemoOpen(false)} />
     </div>
   );
 }

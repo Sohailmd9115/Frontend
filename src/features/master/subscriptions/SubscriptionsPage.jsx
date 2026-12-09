@@ -5,7 +5,7 @@ import { useCompanyNames, usePlans, useSubscriptions } from '@/api/masteradmin.h
 import { formatDate } from '@/utils/formatters';
 import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FilterPills } from '../components/shared';
+import { FilterPills } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 10;
 

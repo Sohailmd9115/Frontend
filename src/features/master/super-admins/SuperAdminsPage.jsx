@@ -8,7 +8,7 @@ import { ROLES } from '@/utils/constants';
 import { formatDate, titleCase } from '@/utils/formatters';
 import { Modal, Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FilterPills, FormError, LINK_BTN } from '../components/shared';
+import { FilterPills, FormError, LINK_BTN } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -188,6 +188,7 @@ function UserForm({ user, companies, onDone }) {
     full_name: user.full_name ?? '',
     email: user.email ?? '',
     password: '',
+    confirm_password: '',
     role: ROLES.SUPER_ADMIN,
     company_id: '',
   });
@@ -198,15 +199,28 @@ function UserForm({ user, companies, onDone }) {
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+  // Only flag a mismatch once the user has started typing in the confirm field.
+  const passwordMismatch = !isEdit && form.confirm_password !== '' && form.password !== form.confirm_password;
+
   const onSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    if (!isEdit && form.password !== form.confirm_password) {
+      setError('Passwords do not match.');
+      return;
+    }
     try {
       if (isEdit) {
         // PUT /users/{id} only accepts full_name and email.
         await update.mutateAsync({ userId: user.id, full_name: form.full_name.trim(), email: form.email.trim() });
       } else {
-        await create.mutateAsync({ ...form, full_name: form.full_name.trim(), email: form.email.trim() });
+        await create.mutateAsync({
+          full_name: form.full_name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+          role: form.role,
+          company_id: form.company_id,
+        });
       }
       onDone();
     } catch (err) {
@@ -238,6 +252,16 @@ function UserForm({ user, companies, onDone }) {
               required
               minLength={8}
               helper="At least 8 characters. Share it with the user; there is no invite email."
+              disabled={saving}
+            />
+            <Input
+              label="Confirm password"
+              type="password"
+              value={form.confirm_password}
+              onChange={set('confirm_password')}
+              required
+              minLength={8}
+              error={passwordMismatch ? 'Passwords do not match.' : undefined}
               disabled={saving}
             />
             <Select label="Role" value={form.role} onChange={set('role')} disabled={saving}>

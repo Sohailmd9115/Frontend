@@ -120,6 +120,16 @@ export const masterAdminApi = {
         data: data?.items ?? [],
         meta: { page, page_size, total: data?.total ?? 0 },
       })),
+
+  // Demo bookings submitted from the home page (limit max 100, offset based).
+  // The response has no total, so ask for one extra row to know whether a next page exists.
+  listDemoBookings: ({ page = 1, page_size = 20 } = {}) =>
+    http
+      .get('/master-admin/demo-bookings', { limit: page_size + 1, offset: (page - 1) * page_size })
+      .then(({ data }) => ({
+        data: data.slice(0, page_size),
+        meta: { page, page_size, has_next: data.length > page_size },
+      })),
 };
 
 // Readable message from an axios error. FastAPI errors use `detail`, which is a string or,

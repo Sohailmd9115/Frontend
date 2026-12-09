@@ -17,6 +17,7 @@ import CreditsPage from '@/features/master/credits/CreditsPage';
 import AiCallsPage from '@/features/master/ai-calls/AiCallsPage';
 import ReportsPage from '@/features/master/reports/ReportsPage';
 import AuditLogsPage from '@/features/master/audit-logs/AuditLogsPage';
+import DemoBookingsPage from '@/features/master/demo-bookings/DemoBookingsPage';
 import SuperAdminDashboardPage from '@/features/super-admin/dashboard/DashboardPage';
 import AdminsPage from '@/features/super-admin/admins/AdminsPage';
 import SuperAdminJobsPage from '@/features/super-admin/jobs/JobsPage';
@@ -27,6 +28,9 @@ import UsagePage from '@/features/super-admin/usage/UsagePage';
 import SuperAdminAuditLogsPage from '@/features/super-admin/audit-logs/AuditLogsPage';
 import { ForbiddenPage, NotFoundPage } from '@/features/errors/ErrorPages';
 import JobsPage from '@/features/admin/jobs/JobsPage';
+import BulkInterviewPage from '@/features/admin/interviews/BulkInterviewPage';
+import SingleInterviewPage from '@/features/admin/interviews/SingleInterviewPage';
+import AdminDashboardPage from '@/features/admin/dashboard/DashboardPage';
 
 
 // Shown inside the layout (sidebar stays visible) for pages that are not built yet.
@@ -40,6 +44,7 @@ const ComingSoonPage = () => (
 // Master Admin pages
 const masterAdminChildren = [
   { path: 'dashboard', element: <MasterDashboardPage /> },
+  { path: 'demo-bookings', element: <DemoBookingsPage /> },
   { path: 'companies', element: <CompaniesPage /> },
   { path: 'super-admins', element: <SuperAdminsPage /> },
   { path: 'subscriptions', element: <SubscriptionsPage /> },
@@ -94,7 +99,12 @@ export const router = createBrowserRouter([
 
   portal('MASTER_ADMIN', '/master', masterAdminChildren),
   portal('SUPER_ADMIN', '/super-admin', superAdminChildren),
-  portal('ADMIN', '/admin', [{ path: 'jobs', element: <JobsPage /> }]),
+  portal('ADMIN', '/admin', [
+    { path: 'dashboard', element: <AdminDashboardPage /> },
+    { path: 'jobs', element: <JobsPage /> },
+    { path: 'interviews/new', element: <SingleInterviewPage /> },
+    { path: 'interviews/bulk', element: <BulkInterviewPage /> },
+  ]),
 
   { path: '/403', element: <ForbiddenPage /> },
   { path: '*', element: <NotFoundPage /> },

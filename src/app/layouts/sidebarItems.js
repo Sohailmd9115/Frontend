@@ -20,6 +20,7 @@ import {
   FileUp,
   Bot,
   Shield,
+  CalendarCheck,
 } from 'lucide-react';
 
 // One menu per role. Add a page later by pointing its route at the same `to` path.
@@ -35,6 +36,7 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Payment Management', to: '/master/payments', Icon: Receipt },
       { label: 'Credit Management', to: '/master/credits', Icon: Coins },
       { label: 'AI Calling Overview', to: '/master/ai-calls', Icon: PhoneCall },
+      { label: 'Demo Bookings', to: '/master/demo-bookings', Icon: CalendarCheck },
       { label: 'Analytics & Reports', to: '/master/reports', Icon: BarChart3 },
       { label: 'Security & Audit Logs', to: '/master/audit-logs', Icon: ScrollText },
     ],

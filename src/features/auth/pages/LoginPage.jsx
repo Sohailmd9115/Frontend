@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import Logo from '@/components/common/Logo';
-import { useAuth } from '../AuthContext';
+import { useAuth } from '../authContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import '@/styles/hq-pages.css';
 
@@ -92,7 +92,7 @@ export default function LoginPage() {
 
         <svg aria-hidden="true" className="hq-aside-wave" viewBox="0 0 440 100" preserveAspectRatio="none">
           {WAVE.map((h, i) => (
-            <rect key={i} x={i * 10} y={50 - h / 2} width="5" height={h} rx="2.5" fill="#d2b27a" />
+            <rect key={i} x={i * 10} y={50 - h / 2} width="5" height={h} rx="2.5" fill="#818cf8" />
           ))}
         </svg>
 

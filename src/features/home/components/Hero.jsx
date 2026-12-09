@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react';
 import HeroTranscript from './HeroTranscript';
-import { BOOK_DEMO_HREF, STATS } from '../content';
+import { STATS } from '../content';
 
-export default function Hero() {
+export default function Hero({ onBookDemo }) {
   return (
     <section className="hq-hero">
       <div className="mx-auto grid max-w-6xl gap-16 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pb-28 lg:pt-24">
@@ -14,9 +14,9 @@ export default function Hero() {
             so your team can shortlist faster.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <a href={BOOK_DEMO_HREF} target="_blank" rel="noopener noreferrer" className="hq-btn hq-btn-primary">
+            <button type="button" onClick={onBookDemo} className="hq-btn hq-btn-primary">
               Book a live demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </button>
             <a href="#how-it-works" className="hq-btn hq-btn-outline">
               See how it works
             </a>

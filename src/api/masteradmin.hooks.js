@@ -106,6 +106,14 @@ export const useSummaryReport = (params) =>
 
 export const useExportReport = () => useMutation({ mutationFn: (params) => api.exportReport(params) });
 
+// ----- Demo bookings -----
+export const useDemoBookings = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'demo-bookings', params],
+    queryFn: () => api.listDemoBookings(params),
+    placeholderData: keepPreviousData,
+  });
+
 // ----- Audit logs -----
 export const useAuditLogs = (params) =>
   useQuery({

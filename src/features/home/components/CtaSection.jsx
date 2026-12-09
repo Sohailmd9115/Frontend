@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react';
-import { BOOK_DEMO_HREF } from '../content';
 
-export default function CtaSection() {
+export default function CtaSection({ onBookDemo }) {
   return (
     <section className="hq-section">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -13,9 +12,9 @@ export default function CtaSection() {
             </p>
           </div>
           <div className="lg:col-span-4 lg:text-right">
-            <a href={BOOK_DEMO_HREF} target="_blank" rel="noopener noreferrer" className="hq-btn hq-btn-light">
+            <button type="button" onClick={onBookDemo} className="hq-btn hq-btn-light">
               Book a live demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </button>
           </div>
         </div>
       </div>
