@@ -21,6 +21,10 @@ import {
   Bot,
   Shield,
   CalendarCheck,
+  CalendarClock,
+  Bell,
+  Sparkles,
+  Trophy,
 } from 'lucide-react';
 
 // One menu per role. Add a page later by pointing its route at the same `to` path.
@@ -49,6 +53,11 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Admin / Recruiter Management', to: '/super-admin/admins', Icon: UserCog },
       { label: 'Job Management', to: '/super-admin/jobs', Icon: Briefcase },
       { label: 'Candidate Results', to: '/super-admin/candidates', Icon: ClipboardCheck },
+      { label: 'Interviews', to: '/super-admin/interviews', Icon: CalendarClock },
+      { label: 'Results & Scores', to: '/super-admin/results', Icon: Trophy },
+      { label: 'AI Evaluations', to: '/super-admin/ai-evaluations', Icon: Sparkles },
+      { label: 'Notifications', to: '/super-admin/notifications', Icon: Bell },
+      { label: 'Analytics & Reports', to: '/super-admin/reports', Icon: BarChart3 },
       { label: 'Billing & Plans', to: '/super-admin/billing', Icon: CreditCard },
       { label: 'Company Usage & Payments', to: '/super-admin/usage', Icon: Gauge },
       { label: 'Audit Logs', to: '/super-admin/audit-logs', Icon: ScrollText },

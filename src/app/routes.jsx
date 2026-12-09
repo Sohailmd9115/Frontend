@@ -26,6 +26,12 @@ import CandidateDetailPage from '@/features/super-admin/candidates/CandidateDeta
 import BillingPage from '@/features/super-admin/billing/BillingPage';
 import UsagePage from '@/features/super-admin/usage/UsagePage';
 import SuperAdminAuditLogsPage from '@/features/super-admin/audit-logs/AuditLogsPage';
+import InterviewsPage from '@/features/super-admin/interviews/InterviewsPage';
+import ResultsPage from '@/features/super-admin/results/ResultsPage';
+import ResultDetailPage from '@/features/super-admin/results/ResultDetailPage';
+import AiEvaluationsPage from '@/features/super-admin/ai/AiEvaluationsPage';
+import NotificationsPage from '@/features/super-admin/notifications/NotificationsPage';
+import SuperAdminReportsPage from '@/features/super-admin/reports/ReportsPage';
 import { ForbiddenPage, NotFoundPage } from '@/features/errors/ErrorPages';
 import JobsPage from '@/features/admin/jobs/JobsPage';
 import BulkInterviewPage from '@/features/admin/interviews/BulkInterviewPage';
@@ -63,6 +69,12 @@ const superAdminChildren = [
   { path: 'jobs', element: <SuperAdminJobsPage /> },
   { path: 'candidates', element: <CandidatesPage /> },
   { path: 'candidates/:candidateJobId', element: <CandidateDetailPage /> },
+  { path: 'interviews', element: <InterviewsPage /> },
+  { path: 'results', element: <ResultsPage /> },
+  { path: 'results/:candidateId', element: <ResultDetailPage /> },
+  { path: 'ai-evaluations', element: <AiEvaluationsPage /> },
+  { path: 'notifications', element: <NotificationsPage /> },
+  { path: 'reports', element: <SuperAdminReportsPage /> },
   { path: 'billing', element: <BillingPage /> },
   { path: 'usage', element: <UsagePage /> },
   { path: 'audit-logs', element: <SuperAdminAuditLogsPage /> },

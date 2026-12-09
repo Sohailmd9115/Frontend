@@ -179,3 +179,162 @@ export const useCreatePayment = () =>
   useBillingMutation(({ subscription_id, payment_method }) =>
     api.createPayment({ subscription_id, payment_method })
   );
+
+
+// ----- Interviews -----
+export const useInterviews = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'interviews', 'list', params],
+    queryFn: () => api.listInterviews(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useInterview = (interviewId) =>
+  useQuery({
+    queryKey: [ROOT, 'interviews', 'detail', interviewId],
+    queryFn: () => api.getInterview(interviewId),
+    enabled: Boolean(interviewId),
+  });
+
+// An interview change also affects results, the AI lists, analytics and the dashboards.
+function useInterviewMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'interviews'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'results'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'ai'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'analytics'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'candidates'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
+    },
+  });
+}
+
+export const useCreateInterview = () => useInterviewMutation((body) => api.createInterview(body));
+export const useUpdateInterview = () =>
+  useInterviewMutation(({ interviewId, ...body }) => api.updateInterview(interviewId, body));
+export const useCancelInterview = () => useInterviewMutation((interviewId) => api.cancelInterview(interviewId));
+export const useGenerateInvitation = () =>
+  useInterviewMutation(({ interviewId, ...body }) => api.generateInvitation(interviewId, body));
+export const useEvaluateInterview = () =>
+  useInterviewMutation(({ interviewId, ...body }) => api.evaluateInterview(interviewId, body));
+
+// ----- Results -----
+export const useResults = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'results', 'list', params],
+    queryFn: () => api.listResults(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useCandidateResult = (candidateId) =>
+  useQuery({
+    queryKey: [ROOT, 'results', 'candidate', candidateId],
+    queryFn: () => api.getCandidateResult(candidateId),
+    enabled: Boolean(candidateId),
+  });
+
+// ----- AI evaluation and screening -----
+export const useAiStatus = () => useQuery({ queryKey: [ROOT, 'ai', 'status'], queryFn: api.getAiStatus });
+
+export const useAiEvaluations = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'ai', 'evaluations', params],
+    queryFn: () => api.listAiEvaluations(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAiEvaluation = (evaluationId) =>
+  useQuery({
+    queryKey: [ROOT, 'ai', 'evaluation', evaluationId],
+    queryFn: () => api.getAiEvaluation(evaluationId),
+    enabled: Boolean(evaluationId),
+  });
+
+export const useCandidateAiEvaluations = (candidateId) =>
+  useQuery({
+    queryKey: [ROOT, 'ai', 'candidate', candidateId],
+    queryFn: () => api.getCandidateAiEvaluations(candidateId),
+    enabled: Boolean(candidateId),
+  });
+
+// AI runs add an evaluation and can change interview scores and credits.
+function useAiMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'ai'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'interviews'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'results'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'analytics'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'billing'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: [ROOT, 'notifications'] });
+    },
+  });
+}
+
+export const useAiEvaluateInterview = () =>
+  useAiMutation(({ interviewId, ...body }) => api.aiEvaluateInterview(interviewId, body));
+export const useAiScreenCandidate = () =>
+  useAiMutation(({ candidateId, ...body }) => api.aiScreenCandidate(candidateId, body));
+// Generated questions are not stored, so this is a plain mutation.
+export const useGenerateQuestions = () => useMutation({ mutationFn: (body) => api.generateQuestions(body) });
+
+// ----- Notifications and reminders -----
+export const useNotifications = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'notifications', 'list', params],
+    queryFn: () => api.listNotifications(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useDueReminders = () =>
+  useQuery({ queryKey: [ROOT, 'notifications', 'due'], queryFn: api.listDueReminders });
+
+function useNotificationMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [ROOT, 'notifications'] }),
+  });
+}
+
+export const useCreateNotification = () => useNotificationMutation((body) => api.createNotification(body));
+export const useMarkAllNotificationsRead = () => useNotificationMutation(() => api.markAllNotificationsRead());
+export const useMarkNotificationRead = () => useNotificationMutation((id) => api.markNotificationRead(id));
+export const useDismissNotification = () => useNotificationMutation((id) => api.dismissNotification(id));
+export const useGenerateReminders = () => useNotificationMutation((body) => api.generateReminders(body));
+
+// ----- Analytics, reports and dashboard overview -----
+export const useRecruitmentAnalytics = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'analytics', 'recruitment', params],
+    queryFn: () => api.getRecruitmentAnalytics(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAiUsage = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'analytics', 'ai-usage', params],
+    queryFn: () => api.getAiUsage(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useReportsSummary = (params) =>
+  useQuery({
+    queryKey: [ROOT, 'analytics', 'summary', params],
+    queryFn: () => api.getReportsSummary(params),
+    placeholderData: keepPreviousData,
+  });
+
+// Not cached: every click downloads a fresh file.
+export const useExportReport = () => useMutation({ mutationFn: (params) => api.exportReport(params) });
+
+export const useOverview = () => useQuery({ queryKey: [ROOT, 'overview'], queryFn: api.getOverview });
+
+// ----- Credits -----
+export const useConsumeCredits = () => useBillingMutation((body) => api.consumeCredits(body));

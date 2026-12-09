@@ -1,9 +1,20 @@
 import { useState } from 'react';
+import { MinusCircle } from 'lucide-react';
+import Button from '@/components/ui/Button';
 import { useDashboard, useInvoices, usePayments } from '@/api/super-admin.hooks';
 import { formatCurrency, formatDate, formatNumber, percent, titleCase } from '@/utils/formatters';
 import { Card, Page, PageHeader, Pagination, ProgressBar, StatusBadge, TD, TH } from '../components/ui';
-import { BlockSkeleton, EmptyState, ErrorState, QueryBoundary, StatsSkeleton } from '../components/feedback';
+import {
+  BlockSkeleton,
+  EmptyState,
+  ErrorState,
+  NoticeBanner,
+  QueryBoundary,
+  StatsSkeleton,
+  useNotice,
+} from '../components/feedback';
 import InvoiceModal from './InvoiceModal';
+import ConsumeCreditsModal from './ConsumeCreditsModal';
 
 const PAGE_SIZE = 10;
 
@@ -93,10 +104,22 @@ function PaymentsTable() {
 
 export default function UsagePage() {
   const dashboard = useDashboard();
+  const [consumeOpen, setConsumeOpen] = useState(false);
+  const [notice, showNotice] = useNotice();
 
   return (
     <Page>
-      <PageHeader title="Company usage & payments" subtitle="Credits, interviews and AI evaluations, plus your payment history." />
+      <PageHeader
+        title="Company usage & payments"
+        subtitle="Credits, interviews and AI evaluations, plus your payment history."
+        action={
+          <Button variant="secondary" onClick={() => setConsumeOpen(true)}>
+            <MinusCircle className="h-4 w-4" aria-hidden="true" />
+            Record credit usage
+          </Button>
+        }
+      />
+      <NoticeBanner notice={notice} />
 
       <div className="mt-6">
         <QueryBoundary query={dashboard} skeleton={<StatsSkeleton count={3} />}>
@@ -153,6 +176,15 @@ export default function UsagePage() {
           <PaymentsTable />
         </div>
       </section>
+
+      <ConsumeCreditsModal
+        open={consumeOpen}
+        onClose={() => setConsumeOpen(false)}
+        onDone={(message) => {
+          setConsumeOpen(false);
+          showNotice(message);
+        }}
+      />
     </Page>
   );
 }

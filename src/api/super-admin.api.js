@@ -140,6 +140,80 @@ const live = {
   // Hard delete. The response has no data field, so it skips unwrap().
   deleteJob: (jobId) => client.delete(`/jobs/${jobId}`).then((res) => res.data),
 
+  // ----- Interviews (section 5.4). The list has no total, so pages ask for one extra row. -----
+  listInterviews: ({ job_id, candidate_id, status, skip = 0, limit = 50 } = {}) =>
+    http.get('/interviews/', { job_id, candidate_id, status, skip, limit }),
+  getInterview: (interviewId) => http.get(`/interviews/${interviewId}`),
+  createInterview: (body) => http.post('/interviews/', body),
+  updateInterview: (interviewId, body) => http.put(`/interviews/${interviewId}`, body),
+  cancelInterview: (interviewId) => http.patch(`/interviews/${interviewId}/cancel`),
+  // The invitation token is only returned here and on create. The database keeps a hash.
+  generateInvitation: (interviewId, body = {}) => http.post(`/interviews/${interviewId}/invitation`, body),
+  evaluateInterview: (interviewId, body) => http.patch(`/interviews/${interviewId}/evaluate`, body),
+
+  // ----- Results (section 5.5) -----
+  listResults: ({ job_id, recruitment_status, final_decision, interview_status, search, skip = 0, limit = 50 } = {}) =>
+    http.get('/results/', { job_id, recruitment_status, final_decision, interview_status, search, skip, limit }),
+  getCandidateResult: (candidateId) => http.get(`/results/candidates/${candidateId}`),
+
+  // ----- AI evaluation and screening (section 5.6) -----
+  getAiStatus: () => http.get('/ai/status'),
+  aiEvaluateInterview: (interviewId, body = {}) => http.post(`/ai/evaluate-interview/${interviewId}`, body),
+  aiScreenCandidate: (candidateId, body = {}) => http.post(`/ai/screen-candidate/${candidateId}`, body),
+  // Questions are not saved by the backend; copy them into a job's questions to use them.
+  generateQuestions: (body) => http.post('/ai/generate-questions', body),
+  listAiEvaluations: ({
+    job_id, candidate_id, interview_id, evaluation_type, recommendation, min_score, skip = 0, limit = 50,
+  } = {}) =>
+    http.get('/ai/evaluations', {
+      job_id, candidate_id, interview_id, evaluation_type, recommendation, min_score, skip, limit,
+    }),
+  getAiEvaluation: (evaluationId) => http.get(`/ai/evaluations/${evaluationId}`),
+  getCandidateAiEvaluations: (candidateId) => http.get(`/ai/candidates/${candidateId}/evaluations`),
+
+  // ----- Notifications and reminders (section 5.10) -----
+  // Returns { unread_count, items }, which is passed through as data.
+  listNotifications: ({ unread_only, is_reminder, notification_type, skip = 0, limit = 50 } = {}) =>
+    http.get('/notifications/', { unread_only, is_reminder, notification_type, skip, limit }),
+  createNotification: (body) => http.post('/notifications/', body),
+  markAllNotificationsRead: () => http.patch('/notifications/read-all'),
+  markNotificationRead: (notificationId) => http.patch(`/notifications/${notificationId}/read`),
+  dismissNotification: (notificationId) => http.patch(`/notifications/${notificationId}/dismiss`),
+  generateReminders: (body = {}) => http.post('/notifications/reminders/generate', body),
+  listDueReminders: () => http.get('/notifications/reminders/due'),
+
+  // ----- Analytics and reports (section 5.12) and dashboard overview (5.13) -----
+  getRecruitmentAnalytics: ({ job_id, date_from, date_to } = {}) =>
+    http.get('/analytics/recruitment', { job_id, date_from, date_to }),
+  getAiUsage: ({ date_from, date_to } = {}) => http.get('/analytics/ai-usage', { date_from, date_to }),
+  getReportsSummary: ({ date_from, date_to } = {}) =>
+    http.get('/analytics/reports/summary', { date_from, date_to }),
+  // CSV comes back as a file, so fetch a blob. Resolves to { blob, filename }.
+  exportReport: async ({ report_type = 'recruitment', format = 'csv' } = {}) => {
+    try {
+      const res = await client.get('/analytics/reports/export', {
+        params: { report_type, format },
+        responseType: 'blob',
+      });
+      return { blob: res.data, filename: `hireiq_${report_type}_report.${format}` };
+    } catch (error) {
+      // With responseType blob the error body is a Blob too; turn it back into JSON for apiErrorMessage.
+      const blob = error?.response?.data;
+      if (blob instanceof Blob) {
+        try {
+          error.response.data = JSON.parse(await blob.text());
+        } catch {
+          /* keep the original error */
+        }
+      }
+      throw error;
+    }
+  },
+  getOverview: () => http.get('/dashboard/overview'),
+
+  // ----- Credits (section 5.9). Manual deduction. -----
+  consumeCredits: (body) => http.post('/billing/credits/consume', body),
+
   
 };
 
