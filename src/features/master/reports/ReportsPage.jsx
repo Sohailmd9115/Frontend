@@ -7,7 +7,7 @@ import { useCompanyNames, useExportReport, useSummaryReport } from '@/api/master
 import { formatCurrency, formatNumber, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, Select, StatusBadge, TD, TH } from '../components/ui';
 import { QueryBoundary, StatsSkeleton } from '../components/feedback';
-import { FormError } from '../components/shared';
+import { FormError } from '../components/Shared';
 
 const EXPORTS = [
   { type: 'recruitment', label: 'Recruitment', hint: 'Candidates with status and decision' },

@@ -6,7 +6,7 @@ import { useCompanyNames, usePayments } from '@/api/masteradmin.hooks';
 import { formatCurrency, formatDateTime, titleCase } from '@/utils/formatters';
 import { Page, PageHeader, Pagination, Select, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FilterPills } from '../components/shared';
+import { FilterPills } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 10;
 

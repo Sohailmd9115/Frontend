@@ -3,7 +3,7 @@ import { useDemoBookings } from '@/api/masteradmin.hooks';
 import { formatDateTime } from '@/utils/formatters';
 import { Page, PageHeader, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { SimplePager } from '../components/shared';
+import { SimplePager } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 20;
 

@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import Logo from '@/components/common/Logo';
-import { useAuth } from '../authContext';
+import { useAuth } from '../AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import '@/styles/hq-pages.css';
 

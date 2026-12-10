@@ -7,7 +7,7 @@ import { useCreatePlan, usePlans, useUpdatePlan } from '@/api/masteradmin.hooks'
 import { formatCurrency, formatNumber, titleCase } from '@/utils/formatters';
 import { Modal, Page, PageHeader, Pagination, Select, StatusBadge, Textarea, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FormError, LINK_BTN } from '../components/shared';
+import { FormError, LINK_BTN } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 10;
 
