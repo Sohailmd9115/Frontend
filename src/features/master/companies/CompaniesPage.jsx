@@ -7,7 +7,7 @@ import { useCompanies, useCreateCompany, useSetCompanyStatus, useUpdateCompany }
 import { formatDate } from '@/utils/formatters';
 import { Modal, Page, PageHeader, Pagination, StatusBadge, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FilterPills, FormError, LINK_BTN } from '../components/shared';
+import { FilterPills, FormError, LINK_BTN } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 10;
 

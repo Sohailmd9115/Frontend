@@ -71,6 +71,7 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Job Management', to: '/admin/jobs', Icon: Briefcase },
       { label: 'Single Candidate Interview', to: '/admin/interviews/new', Icon: UserPlus },
       { label: 'Bulk Candidate Interviews', to: '/admin/interviews/bulk', Icon: FileUp },
+      { label: 'Interviews', to: '/admin/interviews', Icon: CalendarClock },
       { label: 'Live Results', to: '/admin/results', Icon: ClipboardCheck },
       { label: 'AI Calling Agent', to: '/admin/ai-calling', Icon: Bot },
       { label: 'Live Video Monitoring', to: '/admin/live-interviews', Icon: Video },

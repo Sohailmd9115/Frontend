@@ -6,7 +6,7 @@ import { useAdjustCredits, useCompanyNames, useCreditAccounts, useCreditTransact
 import { formatDateTime, formatNumber, titleCase } from '@/utils/formatters';
 import { Modal, Page, PageHeader, Select, StatusBadge, Textarea, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FormError, SimplePager } from '../components/shared';
+import { FormError, SimplePager } from '../components/Shared.jsx';
 
 const PAGE_SIZE = 20;
 const TRANSACTION_TYPES = ['SUBSCRIPTION_CREDIT', 'TOPUP', 'DEDUCTION', 'REFUND', 'ADJUSTMENT'];

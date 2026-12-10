@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import './home.css';
+import './home-3d.css';
 import SiteHeader from './components/SiteHeader';
 import Hero from './components/Hero';
 import PlatformSection from './components/PlatformSection';
 import WorkflowSection from './components/WorkflowSection';
+import SecuritySection from './components/SecuritySection';
 import WhySection from './components/WhySection';
 import ReportsSection from './components/ReportsSection';
 import FaqSection from './components/FaqSection';
@@ -23,6 +25,7 @@ export default function HomePage() {
         <Hero onBookDemo={openDemo} />
         <PlatformSection />
         <WorkflowSection />
+        <SecuritySection />
         <WhySection />
         <ReportsSection />
         <FaqSection />
@@ -32,4 +35,4 @@ export default function HomePage() {
       <DemoBookingModal open={demoOpen} onClose={() => setDemoOpen(false)} />
     </div>
   );
-}
+}

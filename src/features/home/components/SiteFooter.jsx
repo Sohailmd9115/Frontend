@@ -6,12 +6,12 @@ export default function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="hq-footer">
+    <footer className="hx-footer">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-6">
-            <Logo />
-            <p className="hq-muted mt-4 max-w-sm">
+            <Logo inverted />
+            <p className="mt-4 max-w-sm">
               AI-powered interviews and candidate evaluation, so your team can hire faster and with more confidence.
             </p>
           </div>
@@ -37,9 +37,9 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <div className="hq-footer-base flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="hq-muted text-sm">&copy; {year} HireIQ. All rights reserved.</p>
-          <p className="hq-muted text-sm">Built for modern hiring teams.</p>
+        <div className="hx-footer-base flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">&copy; {year} HireIQ. All rights reserved.</p>
+          <p className="text-sm">Built for modern hiring teams.</p>
         </div>
       </div>
     </footer>

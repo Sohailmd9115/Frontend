@@ -7,7 +7,7 @@ import { useAiEvaluations, useAiUsage, useCompanyNames } from '@/api/masteradmin
 import { formatDateTime, formatNumber, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, Select, StatCard, TD, TH } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState, QueryBoundary, StatsSkeleton } from '../components/feedback';
-import { SimplePager } from '../components/shared';
+import { SimplePager } from '../components/Shared.jsx';
 
 // The backend has no AI calling endpoints. This page shows what it does track:
 // AI evaluations (GET /ai/evaluations) and their usage totals (GET /analytics/ai-usage).
