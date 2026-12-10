@@ -67,6 +67,9 @@ export const usePayments = (params) =>
     queryFn: () => api.listPayments(params),
     placeholderData: keepPreviousData,
   });
+// Refreshes the whole Master Admin cache: verifying also changes subscriptions, credits and the dashboard.
+export const useVerifyPayment = () =>
+  useMasterMutation(({ paymentId, ...body }) => api.verifyPayment(paymentId, body));
 
 // ----- Credits -----
 export const useCreditAccounts = () =>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Bot } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
 import { apiErrorMessage } from '@/api/super-admin.api';
 import { useAiScreenCandidate, useCandidateAiEvaluations, useCandidateResult } from '@/api/super-admin.hooks';
 import { formatDate, titleCase } from '@/utils/formatters';
@@ -11,27 +10,25 @@ import { BlockSkeleton, ErrorState, NoticeBanner, useNotice } from '../component
 import { AiEvaluationView, InlineError, RecommendationBadge } from '../components/ai';
 import { formatScore, formatUtcDateTime, utc } from '../components/time';
 
+// Credits taken from the company balance for every resume screening.
+const SCREENING_CREDIT_COST = 1;
+
 function ScreeningForm({ candidateId, onDone }) {
   const [resumeText, setResumeText] = useState('');
-  const [consume, setConsume] = useState(false);
-  const [cost, setCost] = useState(1);
   const [error, setError] = useState('');
   const mutation = useAiScreenCandidate();
 
   const run = async () => {
-    const credits = Number(cost);
-    if (consume && (!Number.isInteger(credits) || credits < 0 || credits > 100))
-      return setError('Credit cost must be a whole number from 0 to 100.');
     setError('');
     try {
       await mutation.mutateAsync({
         candidateId,
         ...(resumeText.trim() ? { resume_text: resumeText.trim() } : {}),
-        consume_credits: consume,
-        ...(consume ? { credit_cost: credits } : {}),
+        consume_credits: true,
+        credit_cost: SCREENING_CREDIT_COST,
       });
       setResumeText('');
-      onDone('Resume screening complete');
+      onDone(`Resume screening complete. ${SCREENING_CREDIT_COST} credit(s) deducted.`);
     } catch (err) {
       setError(apiErrorMessage(err));
     }
@@ -45,21 +42,10 @@ function ScreeningForm({ candidateId, onDone }) {
         value={resumeText}
         onChange={(e) => setResumeText(e.target.value)}
       />
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="flex h-10 items-center gap-2 text-sm text-ink">
-          <input
-            type="checkbox"
-            checked={consume}
-            onChange={(e) => setConsume(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-500"
-          />
-          Deduct credits
-        </label>
-        {consume && (
-          <div className="w-28">
-            <Input label="Credits" type="number" min="0" max="100" value={cost} onChange={(e) => setCost(e.target.value)} />
-          </div>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-ink-soft">
+          Screening uses {SCREENING_CREDIT_COST} credit(s) from the company balance.
+        </p>
         <Button type="button" loading={mutation.isPending} onClick={run}>
           <Bot className="h-4 w-4" aria-hidden="true" />
           Screen candidate
