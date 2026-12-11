@@ -9,11 +9,13 @@ import { Page, PageHeader, Pagination, Select, StatCard, StatusBadge, TD, TH } f
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
 import { FINAL_DECISIONS, INTERVIEW_STATUSES, RECRUITMENT_STATUSES } from '../components/constants';
 import { formatScore, formatUtcDateTime } from '../components/time';
+import { usePortalBase } from '../components/portal';
 
 const PAGE_SIZE = 10;
 const EMPTY = { search: '', job_id: '', recruitment_status: '', final_decision: '', interview_status: '' };
 
 export default function ResultsPage() {
+  const base = usePortalBase();
   const [filters, setFilters] = useState(EMPTY);
   const [page, setPage] = useState(1);
   const search = useDebouncedValue(filters.search.trim());
@@ -160,7 +162,7 @@ export default function ResultsPage() {
                       <td className={TD}>{formatScore(latest?.overall_score)}</td>
                       <td className={`${TD} text-right`}>
                         <Link
-                          to={`/super-admin/results/${candidate.id}`}
+                          to={`${base}/results/${candidate.id}`}
                           className="text-sm font-medium text-primary hover:underline"
                         >
                           View

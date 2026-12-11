@@ -14,6 +14,7 @@ import {
 import { formatDateTime, titleCase } from '@/utils/formatters';
 import { Card, DetailList, Page, PageHeader, Select, StatusBadge, Textarea } from '../components/ui';
 import { BlockSkeleton, NoticeBanner, QueryBoundary, useNotice } from '../components/feedback';
+import { usePortalBase } from '../components/portal';
 
 const DECISIONS = ['SELECTED', 'REJECTED', 'HOLD'];
 
@@ -224,6 +225,7 @@ function ResultDetail({ result, canDecide, onSaved }) {
 
 export default function CandidateDetailPage() {
   const { candidateJobId } = useParams();
+  const base = usePortalBase();
   const { can } = useAuth();
   const query = useCandidate(candidateJobId);
   const [notice, showNotice] = useNotice();
@@ -248,11 +250,11 @@ export default function CandidateDetailPage() {
   return (
     <Page>
       <Link
-        to="/super-admin/candidates"
+        to={base === '/admin' ? '/admin/results' : '/super-admin/candidates'}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Candidate results
+        {base === '/admin' ? 'Results' : 'Candidate results'}
       </Link>
 
       <div className="mt-3">

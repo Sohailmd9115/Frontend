@@ -1,4 +1,5 @@
 import client from './client';
+import { AI_QUESTION_ENDPOINTS as AI } from './endpoints';
 
 // Admin job endpoints. Always calls the real backend (no mocks).
 const JOBS = '/jobs/';
@@ -7,6 +8,21 @@ const body = (res) => res.data?.data;
 // Drop empty filters so they are not sent as ?search=&status=
 const clean = (params) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+
+// The AI routes may answer with the engine's body or wrap it as { data }. Accept both.
+const aiBody = (res) => (res.data?.data && typeof res.data.data === 'object' ? res.data.data : res.data);
+// Generation can take over a minute. It is never retried automatically: each run returns different questions.
+const AI_REQUEST = { timeout: 180000 };
+
+// Turns an AI engine 422 ({ message, details }) into one readable line. Returns null for other errors.
+export function aiErrorMessage(error) {
+  const data = error?.response?.data;
+  if (Array.isArray(data?.details) && data.details.length) {
+    return `${data.message || 'Invalid request'}: ${data.details.join('; ')}`;
+  }
+  if (error?.code === 'ECONNABORTED') return 'The AI service took too long to answer. Try again.';
+  return null;
+}
 
 export const adminApi = {
   // The multipart header overrides the client's JSON default; the browser adds the boundary.
@@ -42,4 +58,20 @@ export const adminApi = {
   setJobStatus: (jobId, status) => client.patch(`${JOBS}${jobId}/status`, { status }).then(body),
   // The delete response has no data field.
   deleteJob: (jobId) => client.delete(`${JOBS}${jobId}`).then((res) => res.data),
+
+  // Lists for the interview picker.
+  listInterviews: (params = {}) => client.get('/interviews/', { params: clean(params) }).then(body),
+  listCandidates: (params = {}) => client.get('/candidates/', { params: clean(params) }).then(body),
+
+  // ----- AI interview questions (per interview) -----
+  getInterviewQuestions: (id) => client.get(AI.questions(id)).then(aiBody),
+  generateInterview: (id, payload) => client.post(AI.generate(id), payload, AI_REQUEST).then(aiBody),
+  getDifficultyPlan: (id, payload) => client.post(AI.difficulty(id), payload, AI_REQUEST).then(aiBody),
+  regenerateQuestion: (id, index, payload = {}) =>
+    client.post(AI.regenerate(id, index), payload, AI_REQUEST).then(aiBody),
+  detectDuplicates: (id) => client.post(AI.duplicates(id), undefined, AI_REQUEST).then(aiBody),
+  generateReferenceAnswer: (id, index, payload = { language: 'en' }) =>
+    client.post(AI.referenceAnswer(id, index), payload, AI_REQUEST).then(aiBody),
+  approveQuestions: (id, payload = { approved: true }) =>
+    client.post(AI.approve(id), payload, AI_REQUEST).then(aiBody),
 };

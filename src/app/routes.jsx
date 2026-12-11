@@ -38,6 +38,7 @@ import BulkInterviewPage from '@/features/admin/interviews/BulkInterviewPage';
 import SingleInterviewPage from '@/features/admin/interviews/SingleInterviewPage';
 import CandidateInterviewPage from '@/features/candidate/pages/CandidateInterviewPage';
 import AdminDashboardPage from '@/features/admin/dashboard/DashboardPage';
+import AiQuestionsPage from '@/features/admin/ai-questions/AiQuestionsPage';
 
 
 // Shown inside the layout (sidebar stays visible) for pages that are not built yet.
@@ -116,9 +117,13 @@ export const router = createBrowserRouter([
   portal('ADMIN', '/admin', [
     { path: 'dashboard', element: <AdminDashboardPage /> },
     { path: 'jobs', element: <JobsPage /> },
+    { path: 'ai-questions', element: <AiQuestionsPage /> },
     { path: 'interviews/new', element: <SingleInterviewPage /> },
     { path: 'interviews/bulk', element: <BulkInterviewPage /> },
     { path: 'interviews', element: <InterviewsPage /> },
+    { path: 'results', element: <ResultsPage /> },
+    { path: 'results/:candidateId', element: <ResultDetailPage /> },
+    { path: 'candidates/:candidateJobId', element: <CandidateDetailPage /> },
   ]),
 
   { path: '/403', element: <ForbiddenPage /> },
