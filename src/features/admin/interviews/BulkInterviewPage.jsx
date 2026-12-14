@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { FileSpreadsheet, UploadCloud } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { adminApi } from '@/api/admin.api';
@@ -22,6 +23,83 @@ function download(name, rows) {
   const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+const formatSize = (bytes) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+// Click to browse, or drag a file onto it. Only the first file is used.
+function FileDropzone({ label, helper, accept, file, onFile, disabled }) {
+  const id = useId();
+  const [dragging, setDragging] = useState(false);
+
+  const pick = (files) => {
+    const next = files?.[0];
+    if (next) onFile(next);
+  };
+
+  const onDragOver = (e) => {
+    e.preventDefault();
+    if (!disabled) setDragging(true);
+  };
+  const onDragLeave = (e) => {
+    // Ignore leave events fired when moving between child elements.
+    if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false);
+  };
+  const onDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!disabled) pick(e.dataTransfer.files);
+  };
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
+      <label
+        htmlFor={id}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed px-6 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-primary ${
+          dragging ? 'border-primary bg-canvas' : 'border-line bg-surface hover:bg-canvas'
+        } ${disabled ? 'pointer-events-none opacity-60' : ''}`}
+      >
+        <input
+          id={id}
+          type="file"
+          accept={accept}
+          disabled={disabled}
+          className="sr-only"
+          onChange={(e) => {
+            pick(e.target.files);
+            e.target.value = ''; // lets the same file be chosen again after removing it
+          }}
+        />
+        <UploadCloud className="h-8 w-8 text-ink-soft" aria-hidden="true" />
+        <p className="text-sm text-ink">
+          <span className="font-medium text-primary">Choose a file</span> or drag and drop it here
+        </p>
+      </label>
+      {file && (
+        <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <FileSpreadsheet className="h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" />
+            <span className="truncate text-sm text-ink">{file.name}</span>
+            <span className="shrink-0 text-xs text-ink-soft">{formatSize(file.size)}</span>
+          </div>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onFile(null)}
+            className="shrink-0 text-sm font-medium text-primary hover:underline disabled:opacity-60"
+          >
+            Remove
+          </button>
+        </div>
+      )}
+      {helper && <p className="mt-1.5 text-xs text-ink-soft">{helper}</p>}
+    </div>
+  );
 }
 
 export default function BulkInterviewPage() {
@@ -62,6 +140,11 @@ export default function BulkInterviewPage() {
     disabled: busy,
     onChange: (e) => setSettings((s) => ({ ...s, [name]: e.target.value })),
   });
+
+  const chooseFile = (next) => {
+    setFile(next);
+    setError('');
+  };
 
   const submitFile = async (e) => {
     e.preventDefault();
@@ -151,9 +234,9 @@ export default function BulkInterviewPage() {
             {job && !job.questions?.length && (
               <p className="text-sm text-warning-text">This job has no interview questions.</p>
             )}
-            <Input label="Candidate file" type="file" accept=".csv,.xlsx"
+            <FileDropzone label="Candidate file" accept=".csv,.xlsx"
               helper="CSV (UTF-8) or XLSX, up to 10 MB. Required columns: full_name and email."
-              onChange={(e) => setFile(e.target.files[0] ?? null)} />
+              file={file} onFile={chooseFile} disabled={busy} />
             {error && <p role="alert" className="text-sm text-error-text">{error}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary"

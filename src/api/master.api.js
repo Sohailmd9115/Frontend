@@ -74,6 +74,9 @@ export const masterAdminApi = {
 
   // Payments (5.8). Only company_id is supported.
   listPayments: ({ company_id } = {}) => http.get('/billing/payments', { company_id }),
+  // Verify a payment (5.8). SUCCESS activates the subscription, grants the plan's credits and creates an
+  // invoice; FAILED leaves the subscription in PENDING_PAYMENT.
+  verifyPayment: (paymentId, body) => http.post(`/billing/payments/${paymentId}/verify`, body),
 
   // Credits (3.4, 5.9)
   listCreditAccounts: () => http.get('/billing/credits/accounts'),
