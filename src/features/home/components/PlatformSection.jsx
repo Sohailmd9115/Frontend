@@ -1,3 +1,5 @@
+import Reveal from '@/components/common/Reveal';
+import Tilt3D from './Tilt3D';
 import { PLATFORM } from '../content';
 
 export default function PlatformSection() {
@@ -11,14 +13,18 @@ export default function PlatformSection() {
           </p>
         </div>
 
-        <ul className="hq-grid">
-          {PLATFORM.map(({ Icon, title, text }) => (
-            <li key={title} className="hq-cell">
-              <span className="hq-ico">
-                <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <h3 className="hq-h3">{title}</h3>
-              <p>{text}</p>
+        <ul className="hx-cards">
+          {PLATFORM.map(({ Icon, title, text }, i) => (
+            <li key={title}>
+              <Reveal delay={(i % 3) * 90}>
+                <Tilt3D className="hx-card">
+                  <span className="hx-card-ico">
+                    <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <h3 className="hq-h3">{title}</h3>
+                  <p>{text}</p>
+                </Tilt3D>
+              </Reveal>
             </li>
           ))}
         </ul>

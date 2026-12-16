@@ -6,3 +6,15 @@ export const AUTH_ENDPOINTS = {
   logout: '/auth/logout',
   me: '/auth/me',
 };
+
+// AI interview question endpoints (Interview AI Engine). All work on one interview, by id.
+const ENGINE = '/ai/interview-engine/interviews';
+export const AI_QUESTION_ENDPOINTS = {
+  questions: (id) => `${ENGINE}/${id}/questions`,
+  generate: (id) => `${ENGINE}/${id}/generate`,
+  difficulty: (id) => `${ENGINE}/${id}/difficulty`,
+  regenerate: (id, index) => `${ENGINE}/${id}/regenerate/${index}`,
+  duplicates: (id) => `${ENGINE}/${id}/duplicates`,
+  referenceAnswer: (id, index) => `${ENGINE}/${id}/reference-answer/${index}`,
+  approve: (id) => `${ENGINE}/${id}/approve`,
+};

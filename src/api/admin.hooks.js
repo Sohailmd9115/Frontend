@@ -39,6 +39,45 @@ export const useSetJobStatus = () =>
   useJobMutation(({ jobId, status }) => api.setJobStatus(jobId, status));
 export const useDeleteJob = () => useJobMutation((jobId) => api.deleteJob(jobId));
 
+// ----- AI interview questions -----
+const AI_KEY = ['admin', 'ai-questions'];
+
+export const useAdminInterviews = () =>
+  useQuery({ queryKey: ['admin', 'interviews', 'list'], queryFn: () => api.listInterviews({ limit: 200 }) });
+export const useAdminCandidates = () =>
+  useQuery({ queryKey: ['admin', 'candidates', 'list'], queryFn: () => api.listCandidates({ limit: 200 }) });
+
+// The questions stored for one interview. A 404 just means none have been generated yet.
+export const useInterviewQuestions = (interviewId) =>
+  useQuery({
+    queryKey: [...AI_KEY, 'questions', interviewId],
+    queryFn: () => api.getInterviewQuestions(interviewId),
+    enabled: Boolean(interviewId),
+    retry: false,
+  });
+
+// These change the stored questions, so the list is reloaded afterwards.
+function useQuestionMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+  });
+}
+export const useGenerateInterview = () =>
+  useQuestionMutation(({ interviewId, payload }) => api.generateInterview(interviewId, payload));
+export const useRegenerateQuestion = () =>
+  useQuestionMutation(({ interviewId, index, payload }) => api.regenerateQuestion(interviewId, index, payload));
+export const useReferenceAnswer = () =>
+  useQuestionMutation(({ interviewId, index }) => api.generateReferenceAnswer(interviewId, index));
+export const useApproveQuestions = () =>
+  useQuestionMutation(({ interviewId, payload }) => api.approveQuestions(interviewId, payload));
+// These only report, so nothing is cached.
+export const useDifficultyPlan = () =>
+  useMutation({ mutationFn: ({ interviewId, payload }) => api.getDifficultyPlan(interviewId, payload) });
+export const useDetectDuplicates = () =>
+  useMutation({ mutationFn: (interviewId) => api.detectDuplicates(interviewId) });
+
 // Creates the candidate (unless one is passed in), then schedules the interview with a link.
 // onCandidate lets the page keep the record, so a retry does not create it twice.
 export function useInviteCandidate() {

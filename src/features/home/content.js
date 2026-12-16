@@ -2,6 +2,7 @@ import {
   FileSearch, Phone, Video, Brain, Users, BarChart3,
   FileText, FileCheck, Star, UserCheck, Trophy,
   Zap, Clock, Scale, Target, TrendingUp, Layers,
+  Languages, Link2, KeyRound, Crown, Building2, ClipboardList,
 } from 'lucide-react';
 
 // Replace with your real demo-booking link (Calendly, a form page, etc.).
@@ -10,6 +11,7 @@ export const BOOK_DEMO_HREF = 'https://mail.google.com/mail/?view=cm&to=ops@arah
 export const NAV = [
   { label: 'Platform', href: '#platform' },
   { label: 'How it works', href: '#how-it-works' },
+  { label: 'Security', href: '#security' },
   { label: 'Why HireIQ', href: '#why-hireiq' },
   { label: 'Reports', href: '#reports' },
   { label: 'FAQ', href: '#faq' },
@@ -17,10 +19,17 @@ export const NAV = [
 
 // Verify every figure below before publishing.
 export const STATS = [
-  { value: '10×', label: 'faster hiring' },
-  { value: '80%', label: 'less manual screening' },
-  { value: '4', label: 'languages on AI calls' },
-  { value: '1,000s', label: 'of candidates in parallel' },
+  { to: 10, suffix: '×', label: 'faster hiring' },
+  { to: 80, suffix: '%', label: 'less manual screening' },
+  { to: 4, label: 'languages on AI calls' },
+  { to: 1000, suffix: 's', label: 'of candidates in parallel' },
+];
+
+// Short reassurances under the hero buttons.
+export const HERO_POINTS = [
+  { Icon: Languages, text: 'AI calls in 4 languages' },
+  { Icon: Link2, text: 'No candidate accounts' },
+  { Icon: UserCheck, text: 'Your team decides' },
 ];
 
 export const PLATFORM = [
@@ -84,4 +93,18 @@ export const FAQ = [
   { q: 'Can I invite many candidates at once?', a: 'Yes. Upload a CSV or Excel file, review the preview, and send invitations in bulk. You can track every invitation and download a report of successes and errors.' },
   { q: 'Is our company data kept separate?', a: 'Yes. Each company’s data is isolated, and access is controlled by role: Master Admin, Super Admin and Admin.' },
   { q: 'How do we get started?', a: 'Book a live demo. After that, your organization’s administrator creates the accounts for your team.' },
+];
+
+// Roles shown in the Security section. Colors match the role themes in the design system.
+export const ROLES = [
+  { key: 'master', Icon: Crown, name: 'Master Admin', color: '#7c3aed', text: 'Manages companies, plans, subscriptions and the audit trail across the platform.' },
+  { key: 'super', Icon: Building2, name: 'Super Admin', color: '#2563eb', text: 'Runs one company: admins, jobs, candidates, results and billing.' },
+  { key: 'admin', Icon: ClipboardList, name: 'Admin', color: '#0f766e', text: 'Creates jobs and sends interviews to candidates, one by one or in bulk.' },
+];
+
+export const TRUST = [
+  { Icon: Layers, title: 'Separate company data', text: 'Each company’s data is isolated from every other company.' },
+  { Icon: KeyRound, title: 'Access by role', text: 'Master Admin, Super Admin and Admin each get their own portal.' },
+  { Icon: Link2, title: 'One secure link per candidate', text: 'Candidates join from a unique emailed link. There is no account to create.' },
+  { Icon: UserCheck, title: 'People make the call', text: 'HireIQ recommends with scores and evidence. Your team records the decision.' },
 ];

@@ -21,6 +21,9 @@ function Shell({ children, wide }) {
   );
 }
 
+// Candidates may not copy the question out or paste an answer in.
+const block = (e) => e.preventDefault();
+
 const Panel = ({ children }) => (
   <div className="rounded-card border border-line bg-surface p-6">{children}</div>
 );
@@ -35,6 +38,8 @@ export default function CandidateInterviewPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [agreed, setAgreed] = useState(false); // honesty pledge on the intro screen
+  const [leaves, setLeaves] = useState(0); // times the candidate left this window during the questions
   const saved = useRef({}); // what the server already holds
   const submitting = useRef(false);
 
@@ -57,7 +62,10 @@ export default function CandidateInterviewPage() {
     };
   }, [token, open]);
 
-  const questions = session?.job.questions ?? [];
+  // Use the questions generated and approved for this interview, else the job's own list.
+  // Only the question text is kept: reference answers and criteria are never shown to candidates.
+  const questions = (session?.questions ?? session?.interview?.questions ?? session?.job.questions ?? [])
+    .map((q) => ({ question: q.question ?? q.question_text ?? '' }));
   const dirty = Object.entries(answers).filter(([i, t]) => t.trim() && t !== saved.current[i]);
   const filled = Object.values(answers).filter((t) => t.trim()).length;
   const deadline = session?.interview.started_at
@@ -69,6 +77,14 @@ export default function CandidateInterviewPage() {
     if (step !== 'questions' && step !== 'review') return undefined;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
+  }, [step]);
+
+  // Count each time the candidate switches tab or window while answering.
+  useEffect(() => {
+    if (step !== 'questions') return undefined;
+    const away = () => setLeaves((n) => n + 1);
+    window.addEventListener('blur', away);
+    return () => window.removeEventListener('blur', away);
   }, [step]);
 
   useEffect(() => {
@@ -134,10 +150,15 @@ export default function CandidateInterviewPage() {
             <li>{questions.length} question(s), one at a time.</li>
             <li>You have {interview.duration_minutes} minutes once you start. Your answers are submitted automatically when time runs out.</li>
             <li>Answers are saved as you move between questions. Once you submit, you cannot change them.</li>
+            <li>Stay on this page. Copying and pasting are turned off, and switching to another tab or window is not allowed.</li>
           </ul>
+          <label className="mt-4 flex items-start gap-2 text-sm text-ink">
+            <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            I will answer on my own, without help from other people, AI tools or notes.
+          </label>
           {!questions.length && <p className="mt-3 text-sm text-error-text">This interview has no questions yet. Contact the recruiter.</p>}
           {error && <p role="alert" className="mt-3 text-sm text-error-text">{error}</p>}
-          <div className="mt-6 flex justify-end"><Button onClick={begin} loading={busy} disabled={!questions.length}>Start interview</Button></div>
+          <div className="mt-6 flex justify-end"><Button onClick={begin} loading={busy} disabled={!questions.length || !agreed}>Start interview</Button></div>
         </Panel>
       </Shell>
     );
@@ -177,14 +198,24 @@ export default function CandidateInterviewPage() {
         <div className="flex items-center justify-between text-sm text-ink-soft">
           <span>Question {index + 1} of {questions.length}</span>{timer}
         </div>
-        <h1 className="mt-3 text-lg font-semibold text-ink">{questions[index].question}</h1>
+        {leaves > 0 && (
+          <p role="alert" className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-text">
+            You left this page {leaves} time{leaves > 1 ? 's' : ''}. Please stay on this page until you submit.
+          </p>
+        )}
+        <h1 className="mt-3 select-none whitespace-pre-line text-lg font-semibold text-ink" onCopy={block} onCut={block} onContextMenu={block}>
+          {questions[index].question}
+        </h1>
         <label htmlFor="answer" className="sr-only">Your answer</label>
         <textarea
           id="answer" rows={10} value={answers[index] ?? ''} placeholder="Type your answer here"
           onChange={(e) => setAnswers((a) => ({ ...a, [index]: e.target.value }))}
           onBlur={() => run(save)}
+          onPaste={block} onCopy={block} onCut={block} onDrop={block} onContextMenu={block}
+          autoComplete="off"
           className="mt-4 w-full rounded-lg border border-slate-500 bg-surface px-3 py-2 text-sm text-ink"
         />
+        <p className="mt-1 text-xs text-ink-soft">Pasting is turned off. Type your answer in your own words.</p>
         {error && <p role="alert" className="mt-2 text-sm text-error-text">{error}</p>}
         <div className="mt-4 flex justify-between gap-2">
           <Button variant="secondary" disabled={busy || index === 0} onClick={() => go(index - 1)}>Previous</Button>

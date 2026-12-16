@@ -38,7 +38,7 @@ import BulkInterviewPage from '@/features/admin/interviews/BulkInterviewPage';
 import SingleInterviewPage from '@/features/admin/interviews/SingleInterviewPage';
 import CandidateInterviewPage from '@/features/candidate/pages/CandidateInterviewPage';
 import AdminDashboardPage from '@/features/admin/dashboard/DashboardPage';
-// import CandidateInterviewPage from '@/features/candidate/InterviewPage';
+import AiQuestionsPage from '@/features/admin/ai-questions/AiQuestionsPage';
 
 
 // Shown inside the layout (sidebar stays visible) for pages that are not built yet.
@@ -117,13 +117,14 @@ export const router = createBrowserRouter([
   portal('ADMIN', '/admin', [
     { path: 'dashboard', element: <AdminDashboardPage /> },
     { path: 'jobs', element: <JobsPage /> },
+    { path: 'ai-questions', element: <AiQuestionsPage /> },
     { path: 'interviews/new', element: <SingleInterviewPage /> },
     { path: 'interviews/bulk', element: <BulkInterviewPage /> },
     { path: 'interviews', element: <InterviewsPage /> },
+    { path: 'results', element: <ResultsPage /> },
+    { path: 'results/:candidateId', element: <ResultDetailPage /> },
+    { path: 'candidates/:candidateJobId', element: <CandidateDetailPage /> },
   ]),
-
-  // Public candidate portal: the invitation token in the URL is the only credential.
-  { path: '/interview/:token', element: <CandidateInterviewPage /> },
 
   { path: '/403', element: <ForbiddenPage /> },
   { path: '*', element: <NotFoundPage /> },

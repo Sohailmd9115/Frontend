@@ -69,6 +69,7 @@ export const SIDEBAR_BY_ROLE = {
     items: [
       { label: 'Dashboard', to: '/admin/dashboard', Icon: LayoutDashboard },
       { label: 'Job Management', to: '/admin/jobs', Icon: Briefcase },
+      { label: 'AI Questions', to: '/admin/ai-questions', Icon: Sparkles },
       { label: 'Single Candidate Interview', to: '/admin/interviews/new', Icon: UserPlus },
       { label: 'Bulk Candidate Interviews', to: '/admin/interviews/bulk', Icon: FileUp },
       { label: 'Interviews', to: '/admin/interviews', Icon: CalendarClock },
