@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,7 +30,7 @@ function messageFor(err) {
   return err.message || 'Something went wrong. Try again.';
 }
 
-function Field({ label, optional, error, className = '', inputRef, ...props }) {
+const Field = forwardRef(function Field({ label, optional, error, className = '', ...props }, ref) {
   const id = useId();
   const errorId = `${id}-error`;
   return (
@@ -40,7 +40,7 @@ function Field({ label, optional, error, className = '', inputRef, ...props }) {
       </label>
       <input
         id={id}
-        ref={inputRef}
+        ref={ref}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? errorId : undefined}
         className="hq-dm-input"
@@ -54,7 +54,7 @@ function Field({ label, optional, error, className = '', inputRef, ...props }) {
       )}
     </div>
   );
-}
+});
 
 export default function DemoBookingModal({ open, onClose }) {
   const titleId = useId();
