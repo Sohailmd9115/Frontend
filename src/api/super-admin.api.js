@@ -96,6 +96,7 @@ const live = {
 
   // Subscriptions (flat arrays, no pagination)
   listSubscriptions: () => http.get('/subscriptions/'),
+  getSubscription: (subscriptionId) => http.get(`/subscriptions/${subscriptionId}`),
   createSubscription: (body) => http.post('/subscriptions/', body),
   cancelSubscription: (subscriptionId) => http.patch(`/subscriptions/${subscriptionId}/cancel`),
 

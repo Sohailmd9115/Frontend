@@ -91,17 +91,17 @@ const plans = [
   { id: 'plan_02', name: 'Enterprise', price: 24999, currency: 'INR', billing_period: 'MONTHLY', credit_limit: 2000, features: ['AI_INTERVIEWS', 'AI_CALLING', 'LIVE_VIDEO_MONITORING'] },
 ];
 
-const subscription = {
-  current: {
-    id: 'sub_1001', plan_name: 'Growth', status: 'ACTIVE',
+const subscriptions = [
+  { id: 'sub_1001', company_id: 'cmp_1001', plan_id: 'plan_01', status: 'ACTIVE',
     starts_at: '2026-12-01T00:00:00Z', ends_at: '2027-01-01T00:00:00Z',
-    credits_total: 500, credits_remaining: 420,
-  },
-  history: [
-    { id: 'sub_0901', plan_name: 'Starter', status: 'EXPIRED', starts_at: '2026-11-01T00:00:00Z', ends_at: '2026-12-01T00:00:00Z' },
-    { id: 'sub_0801', plan_name: 'Starter', status: 'EXPIRED', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-11-01T00:00:00Z' },
-  ],
-};
+    credits_total: 500, credits_remaining: 420, created_at: '2026-11-01T10:00:00Z' },
+  { id: 'sub_0901', company_id: 'cmp_1001', plan_id: 'plan_00', status: 'EXPIRED',
+    starts_at: '2026-11-01T00:00:00Z', ends_at: '2026-12-01T00:00:00Z',
+    created_at: '2026-10-01T10:00:00Z' },
+  { id: 'sub_0801', company_id: 'cmp_1001', plan_id: 'plan_00', status: 'EXPIRED',
+    starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-11-01T00:00:00Z',
+    created_at: '2026-09-01T10:00:00Z' },
+];
 
 const payments = [
   { id: 'pay_1005', amount: 9999, currency: 'INR', status: 'SUCCESS', gateway: 'RAZORPAY', invoice_url: 'https://files.example/invoices/pay_1005.pdf' },
@@ -226,10 +226,13 @@ export const mockSuperAdminApi = {
 
   async getBillingOverview() {
     await wait();
+    const currentSub = subscriptions[0];
+    const plan = plans.find((p) => p.id === currentSub.plan_id);
     return {
       data: {
         current_subscription: {
-          id: 'sub_1001', plan_name: 'Growth', status: 'ACTIVE', ends_at: '2027-01-01T00:00:00Z',
+          id: currentSub.id, plan_name: plan?.name ?? 'Unknown', plan_id: currentSub.plan_id,
+          status: currentSub.status, ends_at: currentSub.ends_at,
         },
         credit_balance: 420,
         monthly_usage: 80,
@@ -245,9 +248,16 @@ export const mockSuperAdminApi = {
     return { data: plans, meta: null };
   },
 
-  async getSubscription() {
+  async listSubscriptions() {
     await wait();
-    return { data: subscription, meta: null };
+    return { data: subscriptions, meta: null };
+  },
+
+  async getSubscription(subscriptionId) {
+    await wait();
+    const found = subscriptions.find((s) => s.id === subscriptionId);
+    if (!found) throw httpError(404, 'Subscription not found');
+    return { data: found, meta: null };
   },
 
   async getPayments({ page, page_size } = {}) {

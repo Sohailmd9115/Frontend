@@ -89,6 +89,13 @@ export const usePlans = () =>
 export const useSubscriptions = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'subscriptions'], queryFn: api.listSubscriptions });
 
+export const useSubscription = (subscriptionId) =>
+  useQuery({
+    queryKey: [ROOT, 'billing', 'subscription', subscriptionId],
+    queryFn: () => api.getSubscription(subscriptionId),
+    enabled: Boolean(subscriptionId),
+  });
+
 export const usePayments = () =>
   useQuery({ queryKey: [ROOT, 'billing', 'payments'], queryFn: api.listPayments });
 
