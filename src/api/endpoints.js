@@ -18,3 +18,12 @@ export const AI_QUESTION_ENDPOINTS = {
   referenceAnswer: (id, index) => `${ENGINE}/${id}/reference-answer/${index}`,
   approve: (id) => `${ENGINE}/${id}/approve`,
 };
+
+// Interview live monitoring (Interview Live Monitoring API Contract v1.0).
+// sessionEvents uses the candidate's interview token (in the path); the rest need an admin Bearer token.
+export const MONITORING_ENDPOINTS = {
+  sessionEvents: (token) => `/monitoring/session/${encodeURIComponent(token)}/events`,
+  active: '/monitoring/active',
+  events: (id) => `/monitoring/interviews/${id}/events`,
+  summary: (id) => `/monitoring/interviews/${id}/summary`,
+};

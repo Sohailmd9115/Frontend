@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import { sessionApi, sessionErrorMessage } from '@/api/candidate.api';
+import useInterviewMonitoring from '../useInterviewMonitoring';
 
 const utcMs = (v) => new Date(/(Z|[+-]\d\d:\d\d)$/.test(v) ? v : `${v}Z`).getTime();
 const clock = (ms) => {
@@ -87,6 +88,9 @@ export default function CandidateInterviewPage() {
     return () => window.removeEventListener('blur', away);
   }, [step]);
 
+  // Report tab switches, copy/paste attempts and connection drops while the interview is running.
+  useInterviewMonitoring(token, step === 'questions' || step === 'review');
+
   useEffect(() => {
     if (!dirty.length && step !== 'questions') return undefined;
     const warn = (e) => dirty.length && (e.preventDefault(), (e.returnValue = ''));
@@ -151,6 +155,7 @@ export default function CandidateInterviewPage() {
             <li>You have {interview.duration_minutes} minutes once you start. Your answers are submitted automatically when time runs out.</li>
             <li>Answers are saved as you move between questions. Once you submit, you cannot change them.</li>
             <li>Stay on this page. Copying and pasting are turned off, and switching to another tab or window is not allowed.</li>
+            <li>Tab switches, copy and paste attempts and connection drops are recorded and shown to the hiring team. No video, screenshots or audio are collected.</li>
           </ul>
           <label className="mt-4 flex items-start gap-2 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />

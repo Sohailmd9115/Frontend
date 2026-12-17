@@ -96,3 +96,31 @@ export function useInviteCandidate() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] }),
   });
 }
+
+// ----- Live monitoring -----
+// The backend has no push channel (contract section 10), so these poll. React Query pauses polling
+// while the browser tab is hidden.
+const MON_KEY = ['admin', 'monitoring'];
+
+export const useActiveInterviews = () =>
+  useQuery({
+    queryKey: [...MON_KEY, 'active'],
+    queryFn: () => api.listActiveInterviews(),
+    refetchInterval: 10000,
+  });
+
+export const useInterviewEvents = (interviewId) =>
+  useQuery({
+    queryKey: [...MON_KEY, 'events', interviewId],
+    queryFn: () => api.getInterviewEvents(interviewId),
+    enabled: Boolean(interviewId),
+    refetchInterval: 5000,
+  });
+
+export const useInterviewSummary = (interviewId) =>
+  useQuery({
+    queryKey: [...MON_KEY, 'summary', interviewId],
+    queryFn: () => api.getInterviewSummary(interviewId),
+    enabled: Boolean(interviewId),
+    refetchInterval: 5000,
+  });

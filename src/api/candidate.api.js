@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { MONITORING_ENDPOINTS as MON } from './endpoints';
 
 // Candidates have no account. A separate client keeps the admin Authorization header and the
 // token-refresh logic out of these calls: the link's token is the only credential.
@@ -9,6 +10,8 @@ const http = axios.create({
 });
 
 const unwrap = (res) => res.data?.data;
+// Monitoring responses are shown as bare objects in the contract; accept the { success, data } wrapper too.
+const bare = (res) => (res.data && 'success' in res.data && 'data' in res.data ? res.data.data : res.data);
 const path = (token) => `/interviews/session/${encodeURIComponent(token)}`;
 
 export const sessionApi = {
@@ -17,6 +20,10 @@ export const sessionApi = {
   save: (token, responses, complete = false) =>
     http.post(`${path(token)}/responses`, { responses, complete_interview: complete }).then(unwrap),
   complete: (token) => http.post(`${path(token)}/complete`).then(unwrap),
+  // Monitoring events (contract sections 4 and 5). Metadata only: never images, video or frames.
+  // Only accepted while the interview is IN_PROGRESS (409 otherwise).
+  reportEvent: (token, event) => http.post(MON.sessionEvents(token), event).then(bare),
+  listEvents: (token) => http.get(MON.sessionEvents(token)).then(bare),
 };
 
 export function sessionErrorMessage(err) {

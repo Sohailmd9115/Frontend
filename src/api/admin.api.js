@@ -1,5 +1,5 @@
 import client from './client';
-import { AI_QUESTION_ENDPOINTS as AI } from './endpoints';
+import { AI_QUESTION_ENDPOINTS as AI, MONITORING_ENDPOINTS as MON } from './endpoints';
 
 // Admin job endpoints. Always calls the real backend (no mocks).
 const JOBS = '/jobs/';
@@ -8,6 +8,12 @@ const body = (res) => res.data?.data;
 // Drop empty filters so they are not sent as ?search=&status=
 const clean = (params) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+
+// Monitoring routes are shown as bare arrays/objects in the contract; accept the { success, data } wrapper too.
+const monitorBody = (res) =>
+  res.data && !Array.isArray(res.data) && 'success' in res.data && 'data' in res.data
+    ? res.data.data
+    : res.data;
 
 // The AI routes may answer with the engine's body or wrap it as { data }. Accept both.
 const aiBody = (res) => (res.data?.data && typeof res.data.data === 'object' ? res.data.data : res.data);
@@ -74,4 +80,8 @@ export const adminApi = {
     client.post(AI.referenceAnswer(id, index), payload, AI_REQUEST).then(aiBody),
   approveQuestions: (id, payload = { approved: true }) =>
     client.post(AI.approve(id), payload, AI_REQUEST).then(aiBody),
+  // ----- Live monitoring (contract section 6). Company scope is enforced by the backend. -----
+  listActiveInterviews: (params = {}) => client.get(MON.active, { params: clean(params) }).then(monitorBody),
+  getInterviewEvents: (interviewId) => client.get(MON.events(interviewId)).then(monitorBody),
+  getInterviewSummary: (interviewId) => client.get(MON.summary(interviewId)).then(monitorBody),
 };

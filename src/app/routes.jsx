@@ -39,6 +39,7 @@ import SingleInterviewPage from '@/features/admin/interviews/SingleInterviewPage
 import CandidateInterviewPage from '@/features/candidate/pages/CandidateInterviewPage';
 import AdminDashboardPage from '@/features/admin/dashboard/DashboardPage';
 import AiQuestionsPage from '@/features/admin/ai-questions/AiQuestionsPage';
+import LiveMonitoringPage from '@/features/admin/live-monitoring/LiveMonitoringPage';
 
 
 // Shown inside the layout (sidebar stays visible) for pages that are not built yet.
@@ -124,6 +125,7 @@ export const router = createBrowserRouter([
     { path: 'results', element: <ResultsPage /> },
     { path: 'results/:candidateId', element: <ResultDetailPage /> },
     { path: 'candidates/:candidateJobId', element: <CandidateDetailPage /> },
+    { path: 'live-interviews', element: <LiveMonitoringPage /> },
   ]),
 
   { path: '/403', element: <ForbiddenPage /> },
