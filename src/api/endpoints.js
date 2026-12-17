@@ -5,6 +5,8 @@ export const AUTH_ENDPOINTS = {
   refresh: '/auth/refresh',
   logout: '/auth/logout',
   me: '/auth/me',
+  forgotPassword: '/auth/forgot-password',
+  resetPassword: '/auth/reset-password',
 };
 
 // AI interview question endpoints (Interview AI Engine). All work on one interview, by id.

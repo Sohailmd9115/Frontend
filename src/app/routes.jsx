@@ -6,6 +6,8 @@ import AdminLayout from './layouts/AdminLayout';
 import HomePage from '@/features/home/HomePage';
 import LoginPage from '@/features/auth/pages/LoginPage';
 import LogoutPage from '@/features/auth/pages/LogoutPage';
+import ForgotPasswordPage from '@/features/auth/pages/ForgotPasswordPage';
+import ResetPasswordPage from '@/features/auth/pages/ResetPasswordPage';
 import DashboardPage from '@/features/dashboard/DashboardPage';
 import MasterDashboardPage from '@/features/master/dashboard/DashboardPage';
 import CompaniesPage from '@/features/master/companies/CompaniesPage';
@@ -110,6 +112,16 @@ export const router = createBrowserRouter([
       </PublicOnly>
     ),
   },
+  {
+    path: '/forgot-password',
+    element: (
+      <PublicOnly>
+        <ForgotPasswordPage />
+      </PublicOnly>
+    ),
+  },
+  // Not wrapped in PublicOnly: the emailed link must work even if someone is already signed in.
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/logout', element: <LogoutPage /> },
   { path: '/interview/:token', element: <CandidateInterviewPage /> },
 

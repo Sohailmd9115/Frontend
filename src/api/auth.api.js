@@ -6,8 +6,11 @@ import { ROLE_CONFIG, ROLE_PERMISSIONS } from '@/utils/roles';
 // Backend errors look like { detail: "..." } (FastAPI). 422 validation errors send detail as an array.
 function toApiError(error) {
   const detail = error.response?.data?.detail;
-  const message =
-    (typeof detail === 'string' && detail) || error.response?.data?.message || error.message;
+  // 422 validation errors send detail as an array of { msg }.
+  const detailText = Array.isArray(detail)
+    ? detail.map((d) => d?.msg).filter(Boolean).join('. ')
+    : typeof detail === 'string' && detail;
+  const message = detailText || error.response?.data?.message || error.message;
   const err = new Error(message);
   err.status = error.response?.status; // undefined when the server could not be reached
   return err;
@@ -48,6 +51,36 @@ export async function logout() {
   const refresh_token = tokenStorage.getRefreshToken();
   if (!refresh_token) return;
   await client.post(AUTH_ENDPOINTS.logout, { refresh_token }, { _skipAuthRetry: true });
+}
+
+// POST /auth/forgot-password -> { success, message }. The answer is the same whether or not the email
+// has an account, so callers must not reveal which one it was.
+export async function forgotPassword({ email }) {
+  try {
+    const res = await client.post(
+      AUTH_ENDPOINTS.forgotPassword,
+      { email: email.trim() },
+      { _skipAuthRetry: true }
+    );
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
+// POST /auth/reset-password -> { success, message }. The token comes from the emailed link
+// (/reset-password?token=...), is valid for 15 minutes and can be used once.
+export async function resetPassword({ token, new_password }) {
+  try {
+    const res = await client.post(
+      AUTH_ENDPOINTS.resetPassword,
+      { token, new_password },
+      { _skipAuthRetry: true }
+    );
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
 }
 
 // Turns the /auth/me user into the session the app uses. null = this user may not sign in.
