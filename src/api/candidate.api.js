@@ -39,6 +39,7 @@ export const recordingApi = {
     if (!d?.upload_url || d.recording_id == null) {
       throw Object.assign(new Error('No upload URL'), { userMessage: 'The server did not return an upload link.' });
     }
+    console.log('Recording ID:', d.recording_id);
     return {
       url: d.upload_url,
       recording_id: d.recording_id,
