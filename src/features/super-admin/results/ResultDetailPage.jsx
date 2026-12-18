@@ -9,6 +9,7 @@ import { Card, DetailList, Page, PageHeader, StatusBadge, Textarea } from '../co
 import { BlockSkeleton, ErrorState, NoticeBanner, useNotice } from '../components/feedback';
 import { AiEvaluationView, InlineError, RecommendationBadge } from '../components/ai';
 import { formatScore, formatUtcDateTime, utc } from '../components/time';
+import InterviewRecordings from '../components/InterviewRecordings';
 
 // Credits taken from the company balance for every resume screening.
 const SCREENING_CREDIT_COST = 1;
@@ -107,6 +108,7 @@ function Interviews({ interviews }) {
               </summary>
               <div className="space-y-3 border-t border-line p-4">
                 {i.summary && <p className="text-sm text-ink">{i.summary}</p>}
+                <InterviewRecordings interviewId={i.id} />
                 {(i.responses ?? []).length === 0 ? (
                   <p className="text-sm text-ink-soft">No answers submitted.</p>
                 ) : (

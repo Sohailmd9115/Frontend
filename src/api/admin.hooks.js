@@ -155,3 +155,14 @@ export const useMarkAllNotificationsRead = () => useNotificationMutation(() => a
 export const useMarkNotificationRead = () => useNotificationMutation((id) => api.markNotificationRead(id));
 export const useDismissNotification = () => useNotificationMutation((id) => api.dismissNotification(id));
 export const useGenerateReminders = () => useNotificationMutation((payload) => api.generateReminders(payload));
+
+// ----- Interview recordings -----
+export const useInterviewRecordings = (interviewId) =>
+  useQuery({
+    queryKey: [...MON_KEY, 'recordings', interviewId],
+    queryFn: () => api.listInterviewRecordings(interviewId),
+    enabled: Boolean(interviewId),
+  });
+
+export const useRecordingPlayback = () =>
+  useMutation({ mutationFn: ({ interviewId, recordingId }) => api.getRecordingPlayback(interviewId, recordingId) });

@@ -3,6 +3,11 @@ import { useParams } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import { sessionApi, sessionErrorMessage } from '@/api/candidate.api';
 import useInterviewMonitoring from '../useInterviewMonitoring';
+import { PROCTORING, RECORDING } from '../proctoring/config';
+import useCameraMic from '../proctoring/useCameraMic';
+import useInterviewRecorder from '../proctoring/useInterviewRecorder';
+import useRecordingUpload from '../proctoring/useRecordingUpload';
+import { CameraGate, CameraPreview, DeviceCheck, UploadStatus } from '../proctoring/ProctoringUI';
 
 const utcMs = (v) => new Date(/(Z|[+-]\d\d:\d\d)$/.test(v) ? v : `${v}Z`).getTime();
 const clock = (ms) => {
@@ -89,7 +94,43 @@ export default function CandidateInterviewPage() {
   }, [step]);
 
   // Report tab switches, copy/paste attempts and connection drops while the interview is running.
-  useInterviewMonitoring(token, step === 'questions' || step === 'review');
+  const report = useInterviewMonitoring(token, step === 'questions' || step === 'review');
+
+  // Camera, microphone and recording. A lost device is reported as CAMERA_/MICROPHONE_INTERRUPTED.
+  const running = step === 'questions' || step === 'review';
+  const cam = useCameraMic(PROCTORING ? report : undefined);
+  const rec = useInterviewRecorder();
+  const upload = useRecordingUpload(token);
+
+  // Record while the interview runs. A new part starts if the camera comes back after an interruption.
+  useEffect(() => {
+    if (RECORDING && running && cam.stream && rec.status === 'idle') rec.start(cam.stream);
+  }, [running, cam.stream, rec.status, rec.start]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Camera lost: close the current recording part now instead of relying on the browser to do it.
+  useEffect(() => {
+    if (RECORDING && !cam.stream && rec.status === 'recording') rec.finish();
+  }, [cam.stream, rec.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // After the answers are submitted: stop recording, switch the camera off and upload the video.
+  const wrappedUp = useRef(false);
+  useEffect(() => {
+    if (step !== 'done' || wrappedUp.current) return;
+    wrappedUp.current = true;
+    (async () => {
+      const parts = RECORDING ? await rec.finish() : [];
+      cam.stop();
+      if (parts.length) upload.start(parts);
+    })();
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Do not let the page close while the recording is still uploading.
+  useEffect(() => {
+    if (!upload.busy) return undefined;
+    const warn = (e) => (e.preventDefault(), (e.returnValue = ''));
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [upload.busy]);
 
   useEffect(() => {
     if (!dirty.length && step !== 'questions') return undefined;
@@ -139,7 +180,7 @@ export default function CandidateInterviewPage() {
 
   if (loadError) return <Shell><Panel><h1 className="text-xl font-bold text-ink">Interview unavailable</h1><p role="alert" className="mt-2 text-sm text-ink-soft">{loadError}</p></Panel></Shell>;
   if (step === 'loading') return <Shell><p role="status" className="text-sm text-ink-soft">Loading your interview…</p></Shell>;
-  if (step === 'done') return <Shell><Panel><h1 className="text-xl font-bold text-ink">Thank you, {session.candidate.full_name}</h1><p className="mt-2 text-sm text-ink-soft">Your answers have been submitted. The hiring team will be in touch. You can close this page.</p></Panel></Shell>;
+  if (step === 'done') return <Shell><Panel><h1 className="text-xl font-bold text-ink">Thank you, {session.candidate.full_name}</h1><p className="mt-2 text-sm text-ink-soft">Your answers have been submitted. The hiring team will be in touch.{upload.phase === 'idle' ? ' You can close this page.' : ''}</p><UploadStatus upload={upload} /></Panel></Shell>;
 
   const { job, interview, candidate } = session;
 
@@ -155,15 +196,23 @@ export default function CandidateInterviewPage() {
             <li>You have {interview.duration_minutes} minutes once you start. Your answers are submitted automatically when time runs out.</li>
             <li>Answers are saved as you move between questions. Once you submit, you cannot change them.</li>
             <li>Stay on this page. Copying and pasting are turned off, and switching to another tab or window is not allowed.</li>
-            <li>Tab switches, copy and paste attempts and connection drops are recorded and shown to the hiring team. No video, screenshots or audio are collected.</li>
+            <li>Tab switches, copy and paste attempts and connection drops are recorded and shown to the hiring team. No screenshots are collected.</li>
+            {PROCTORING && (
+              <li>
+                {RECORDING
+                  ? 'Your camera and microphone are used during the interview. Video and audio are recorded and uploaded securely, and the hiring team can view the recording. If your camera or microphone disconnects, this is also reported.'
+                  : 'Your camera and microphone must stay on during the interview, and a live preview is shown on screen. Video and audio are not recorded or stored. If your camera or microphone disconnects, this is reported to the hiring team.'}
+              </li>
+            )}
           </ul>
+          {PROCTORING && <DeviceCheck cam={cam} />}
           <label className="mt-4 flex items-start gap-2 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             I will answer on my own, without help from other people, AI tools or notes.
           </label>
           {!questions.length && <p className="mt-3 text-sm text-error-text">This interview has no questions yet. Contact the recruiter.</p>}
           {error && <p role="alert" className="mt-3 text-sm text-error-text">{error}</p>}
-          <div className="mt-6 flex justify-end"><Button onClick={begin} loading={busy} disabled={!questions.length || !agreed}>Start interview</Button></div>
+          <div className="mt-6 flex justify-end"><Button onClick={begin} loading={busy} disabled={!questions.length || !agreed || (PROCTORING && cam.status !== 'ready')}>Start interview</Button></div>
         </Panel>
       </Shell>
     );
@@ -173,10 +222,21 @@ export default function CandidateInterviewPage() {
     <span role="timer" className={`text-sm font-medium ${remaining < 300000 ? 'text-error-text' : 'text-ink'}`}>{clock(remaining)}</span>
   );
 
+  // No answering without the camera: after a refresh or a lost device the candidate must turn it back on.
+  if (PROCTORING && running && !cam.stream) {
+    return <Shell><CameraGate cam={cam} timer={timer} /></Shell>;
+  }
+  const preview = PROCTORING && (
+    <div className="fixed bottom-4 right-4 z-10 shadow-lg">
+      <CameraPreview stream={cam.stream} recording={rec.status === 'recording'} className="h-24 w-32 sm:h-28 sm:w-40" />
+    </div>
+  );
+
   if (step === 'review') {
     const missing = questions.length - filled;
     return (
       <Shell wide>
+        {preview}
         <Panel>
           <div className="flex items-center justify-between"><h1 className="text-xl font-bold text-ink">Review and submit</h1>{timer}</div>
           <p className="mt-2 text-sm text-ink">{filled} of {questions.length} questions answered.</p>
@@ -199,6 +259,7 @@ export default function CandidateInterviewPage() {
   const last = index === questions.length - 1;
   return (
     <Shell wide>
+      {preview}
       <Panel>
         <div className="flex items-center justify-between text-sm text-ink-soft">
           <span>Question {index + 1} of {questions.length}</span>{timer}

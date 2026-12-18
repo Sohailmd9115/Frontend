@@ -9,6 +9,15 @@ export const AUTH_ENDPOINTS = {
   resetPassword: '/auth/reset-password',
 };
 
+// Interview recordings (S3). Candidate routes use the session token; the last two need an admin Bearer token.
+const enc = encodeURIComponent;
+export const RECORDING_ENDPOINTS = {
+  uploadUrl: (token) => `/monitoring/session/${enc(token)}/recordings/upload-url`,
+  complete: (token, recordingId) => `/monitoring/session/${enc(token)}/recordings/${recordingId}/complete`,
+  list: (interviewId) => `/monitoring/interviews/${interviewId}/recordings`,
+  playback: (interviewId, recordingId) => `/monitoring/interviews/${interviewId}/recordings/${recordingId}/playback`,
+};
+
 // Notifications (Admin Notifications API). Same paths for every role; the backend scopes them to the signed-in user.
 export const NOTIFICATION_ENDPOINTS = {
   list: '/notifications/',

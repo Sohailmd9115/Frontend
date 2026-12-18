@@ -8,6 +8,7 @@ import { formatNumber, titleCase } from '@/utils/formatters';
 import { formatUtcDateTime } from '../../super-admin/components/time';
 import { Card, DetailList, Page, PageHeader, StatCard } from '../../super-admin/components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../../super-admin/components/feedback';
+import { RECORDING } from '../../candidate/proctoring/config';
 
 // Interview Live Monitoring API Contract: GET /monitoring/active, /interviews/{id}/events and
 // /interviews/{id}/summary. The backend has no push channel, so the hooks poll.
@@ -153,7 +154,10 @@ export default function LiveMonitoringPage() {
       <p className="mt-4 flex items-start gap-2 rounded-lg bg-info-bg px-3 py-2 text-sm text-info-text">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         These events are indicators reported by the candidate&rsquo;s browser, not proof of misconduct.
-        Review them before any decision. No video or screenshots are collected.
+        Review them before any decision.{' '}
+        {RECORDING
+          ? 'Interview video is recorded and can be played from the candidate\u2019s result page once the interview is complete.'
+          : 'No video or screenshots are collected.'}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]">

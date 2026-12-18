@@ -1,5 +1,5 @@
 import client from './client';
-import { AI_QUESTION_ENDPOINTS as AI, MONITORING_ENDPOINTS as MON, NOTIFICATION_ENDPOINTS as NOTIF } from './endpoints';
+import { AI_QUESTION_ENDPOINTS as AI, MONITORING_ENDPOINTS as MON, NOTIFICATION_ENDPOINTS as NOTIF, RECORDING_ENDPOINTS as REC } from './endpoints';
 
 // Admin job endpoints. Always calls the real backend (no mocks).
 const JOBS = '/jobs/';
@@ -39,6 +39,17 @@ function notificationList(res) {
   const raw = unwrap(res);
   const items = asList(raw);
   return { items, unread_count: raw?.unread_count ?? items.filter((n) => !n.is_read).length };
+}
+
+// The playback response has no documented schema, so look for the link under the usual names.
+const URL_KEYS = ['playback_url', 'url', 'signed_url', 'presigned_url', 'download_url', 'video_url'];
+function playbackUrl(res) {
+  const body = monitorBody(res);
+  if (typeof body === 'string') return body;
+  const found = URL_KEYS.map((k) => body?.[k]).find((v) => typeof v === 'string')
+    ?? Object.values(body ?? {}).find((v) => typeof v === 'string' && /^https?:/.test(v));
+  if (!found) throw new Error('No playback URL in the response');
+  return found;
 }
 
 export const adminApi = {
@@ -107,4 +118,8 @@ export const adminApi = {
   listActiveInterviews: (params = {}) => client.get(MON.active, { params: clean(params) }).then(monitorBody),
   getInterviewEvents: (interviewId) => client.get(MON.events(interviewId)).then(monitorBody),
   getInterviewSummary: (interviewId) => client.get(MON.summary(interviewId)).then(monitorBody),
+  // Recordings (admin Bearer token). The playback link is temporary, so it is fetched on demand.
+  listInterviewRecordings: (interviewId) => client.get(REC.list(interviewId)).then(monitorBody),
+  getRecordingPlayback: (interviewId, recordingId) =>
+    client.get(REC.playback(interviewId, recordingId)).then((res) => ({ url: playbackUrl(res) })),
 };
