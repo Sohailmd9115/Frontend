@@ -124,3 +124,34 @@ export const useInterviewSummary = (interviewId) =>
     enabled: Boolean(interviewId),
     refetchInterval: 5000,
   });
+
+// ----- Notifications -----
+const NOTIF_KEY = ['admin', 'notifications'];
+
+export const useNotifications = (params, options = {}) =>
+  useQuery({
+    queryKey: [...NOTIF_KEY, 'list', params],
+    queryFn: () => api.listNotifications(params),
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+
+export const useDueReminders = () =>
+  useQuery({ queryKey: [...NOTIF_KEY, 'due'], queryFn: () => api.listDueReminders() });
+
+function useNotificationMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: NOTIF_KEY });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] }); // unread count card
+    },
+  });
+}
+
+export const useCreateNotification = () => useNotificationMutation((payload) => api.createNotification(payload));
+export const useMarkAllNotificationsRead = () => useNotificationMutation(() => api.markAllNotificationsRead());
+export const useMarkNotificationRead = () => useNotificationMutation((id) => api.markNotificationRead(id));
+export const useDismissNotification = () => useNotificationMutation((id) => api.dismissNotification(id));
+export const useGenerateReminders = () => useNotificationMutation((payload) => api.generateReminders(payload));

@@ -183,7 +183,10 @@ export const Textarea = forwardRef(function Textarea({ label, helper, error, ...
 const MODAL_SIZES = { md: 'max-w-lg', lg: 'max-w-2xl' };
 
 // The dialog renders in a portal outside the layout, so it re-applies the role theme.
-export function Modal({ open, onClose, title, description, size = 'md', children }) {
+export function Modal({ open: openProp, onClose = () => {}, title, description, size = 'md', children }) {
+  // Headless UI throws unless `open` is a boolean. A caller that leaves `open` out is always open
+  // (the same convention as admin/jobs/Modal.jsx); an explicit undefined or null counts as closed.
+  const open = 'open' in arguments[0] ? Boolean(openProp) : true;
   return (
     <Dialog open={open} onClose={onClose} className="relative z-50">
       <div data-role="master-admin">

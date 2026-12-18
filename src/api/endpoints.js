@@ -9,6 +9,16 @@ export const AUTH_ENDPOINTS = {
   resetPassword: '/auth/reset-password',
 };
 
+// Notifications (Admin Notifications API). Same paths for every role; the backend scopes them to the signed-in user.
+export const NOTIFICATION_ENDPOINTS = {
+  list: '/notifications/',
+  readAll: '/notifications/read-all',
+  read: (id) => `/notifications/${id}/read`,
+  dismiss: (id) => `/notifications/${id}/dismiss`,
+  generateReminders: '/notifications/reminders/generate',
+  dueReminders: '/notifications/reminders/due',
+};
+
 // AI interview question endpoints (Interview AI Engine). All work on one interview, by id.
 const ENGINE = '/ai/interview-engine/interviews';
 export const AI_QUESTION_ENDPOINTS = {

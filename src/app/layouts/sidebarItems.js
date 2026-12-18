@@ -76,6 +76,7 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Live Results', to: '/admin/results', Icon: ClipboardCheck },
       { label: 'AI Calling Agent', to: '/admin/ai-calling', Icon: Bot },
       { label: 'Live Video Monitoring', to: '/admin/live-interviews', Icon: Video },
+      { label: 'Notifications', to: '/admin/notifications', Icon: Bell },
       { label: 'Security', to: '/admin/security', Icon: Shield },
     ],
   },

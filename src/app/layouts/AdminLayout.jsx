@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import Sidebar from './Sidebar';
 import { SIDEBAR_BY_ROLE } from './sidebarItems';
+import NotificationBell from '@/features/admin/notifications/NotificationBell';
 
 // Sidebar + header shell for Master Admin, Super Admin and Admin (menu depends on role).
 export default function AdminLayout() {
@@ -37,6 +38,7 @@ export default function AdminLayout() {
           </button>
 
           <div className="ml-auto flex items-center gap-3">
+            {user.role === 'ADMIN' && <NotificationBell />}
             <span className="hidden text-sm text-ink-soft sm:inline">{user.full_name}</span>
             <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary">
               {role.label}

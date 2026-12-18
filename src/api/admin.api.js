@@ -1,5 +1,5 @@
 import client from './client';
-import { AI_QUESTION_ENDPOINTS as AI, MONITORING_ENDPOINTS as MON } from './endpoints';
+import { AI_QUESTION_ENDPOINTS as AI, MONITORING_ENDPOINTS as MON, NOTIFICATION_ENDPOINTS as NOTIF } from './endpoints';
 
 // Admin job endpoints. Always calls the real backend (no mocks).
 const JOBS = '/jobs/';
@@ -28,6 +28,17 @@ export function aiErrorMessage(error) {
   }
   if (error?.code === 'ECONNABORTED') return 'The AI service took too long to answer. Try again.';
   return null;
+}
+
+// The notification response schemas are not documented yet, so accept the likely shapes:
+// { data: { items, unread_count } }, { data: [...] } or { notifications: [...] }.
+const unwrap = (res) => res.data?.data ?? res.data;
+const asList = (raw) =>
+  Array.isArray(raw) ? raw : raw?.items ?? raw?.notifications ?? raw?.reminders ?? [];
+function notificationList(res) {
+  const raw = unwrap(res);
+  const items = asList(raw);
+  return { items, unread_count: raw?.unread_count ?? items.filter((n) => !n.is_read).length };
 }
 
 export const adminApi = {
@@ -80,6 +91,18 @@ export const adminApi = {
     client.post(AI.referenceAnswer(id, index), payload, AI_REQUEST).then(aiBody),
   approveQuestions: (id, payload = { approved: true }) =>
     client.post(AI.approve(id), payload, AI_REQUEST).then(aiBody),
+  // ----- Notifications (Admin Notifications API) -----
+  // params: unread_only, is_reminder, notification_type, skip, limit. company_id is left to the backend.
+  listNotifications: (params = {}) =>
+    client.get(NOTIF.list, { params: clean(params) }).then(notificationList),
+  createNotification: (payload) => client.post(NOTIF.list, payload).then(unwrap),
+  markAllNotificationsRead: () => client.patch(NOTIF.readAll).then(unwrap),
+  markNotificationRead: (id) => client.patch(NOTIF.read(id)).then(unwrap),
+  dismissNotification: (id) => client.patch(NOTIF.dismiss(id)).then(unwrap),
+  generateReminders: (payload = {}) => client.post(NOTIF.generateReminders, payload).then(unwrap),
+  listDueReminders: (params = {}) =>
+    client.get(NOTIF.dueReminders, { params: clean(params) }).then((res) => asList(unwrap(res))),
+
   // ----- Live monitoring (contract section 6). Company scope is enforced by the backend. -----
   listActiveInterviews: (params = {}) => client.get(MON.active, { params: clean(params) }).then(monitorBody),
   getInterviewEvents: (interviewId) => client.get(MON.events(interviewId)).then(monitorBody),
