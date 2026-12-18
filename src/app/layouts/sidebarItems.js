@@ -25,6 +25,7 @@ import {
   Bell,
   Sparkles,
   Trophy,
+  FileSearch,
 } from 'lucide-react';
 
 // One menu per role. Add a page later by pointing its route at the same `to` path.
@@ -56,6 +57,7 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Interviews', to: '/super-admin/interviews', Icon: CalendarClock },
       { label: 'Results & Scores', to: '/super-admin/results', Icon: Trophy },
       { label: 'AI Evaluations', to: '/super-admin/ai-evaluations', Icon: Sparkles },
+      { label: 'Resume Analysis', to: '/super-admin/document-analysis', Icon: FileSearch },
       { label: 'Notifications', to: '/super-admin/notifications', Icon: Bell },
       { label: 'Analytics & Reports', to: '/super-admin/reports', Icon: BarChart3 },
       { label: 'Billing & Plans', to: '/super-admin/billing', Icon: CreditCard },
@@ -70,11 +72,12 @@ export const SIDEBAR_BY_ROLE = {
       { label: 'Dashboard', to: '/admin/dashboard', Icon: LayoutDashboard },
       { label: 'Job Management', to: '/admin/jobs', Icon: Briefcase },
       { label: 'AI Questions', to: '/admin/ai-questions', Icon: Sparkles },
+      { label: 'Resume Analysis', to: '/admin/document-analysis', Icon: FileSearch },
       { label: 'Single Candidate Interview', to: '/admin/interviews/new', Icon: UserPlus },
       { label: 'Bulk Candidate Interviews', to: '/admin/interviews/bulk', Icon: FileUp },
       { label: 'Interviews', to: '/admin/interviews', Icon: CalendarClock },
       { label: 'Live Results', to: '/admin/results', Icon: ClipboardCheck },
-      { label: 'AI Calling Agent', to: '/admin/ai-calling', Icon: Bot },
+      // { label: 'AI Calling Agent', to: '/admin/ai-calling', Icon: Bot },
       { label: 'Live Video Monitoring', to: '/admin/live-interviews', Icon: Video },
       { label: 'Security', to: '/admin/security', Icon: Shield },
     ],

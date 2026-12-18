@@ -32,6 +32,7 @@ import ResultDetailPage from '@/features/super-admin/results/ResultDetailPage';
 import AiEvaluationsPage from '@/features/super-admin/ai/AiEvaluationsPage';
 import NotificationsPage from '@/features/super-admin/notifications/NotificationsPage';
 import SuperAdminReportsPage from '@/features/super-admin/reports/ReportsPage';
+import DocumentAnalysisPage from '@/features/super-admin/document-analysis/DocumentAnalysisPage';
 import { ForbiddenPage, NotFoundPage } from '@/features/errors/ErrorPages';
 import JobsPage from '@/features/admin/jobs/JobsPage';
 import BulkInterviewPage from '@/features/admin/interviews/BulkInterviewPage';
@@ -76,6 +77,7 @@ const superAdminChildren = [
   { path: 'results/:candidateId', element: <ResultDetailPage /> },
   { path: 'ai-evaluations', element: <AiEvaluationsPage /> },
   { path: 'notifications', element: <NotificationsPage /> },
+  { path: 'document-analysis', element: <DocumentAnalysisPage /> },
   { path: 'reports', element: <SuperAdminReportsPage /> },
   { path: 'billing', element: <BillingPage /> },
   { path: 'usage', element: <UsagePage /> },
@@ -118,6 +120,7 @@ export const router = createBrowserRouter([
     { path: 'dashboard', element: <AdminDashboardPage /> },
     { path: 'jobs', element: <JobsPage /> },
     { path: 'ai-questions', element: <AiQuestionsPage /> },
+    { path: 'document-analysis', element: <DocumentAnalysisPage /> },
     { path: 'interviews/new', element: <SingleInterviewPage /> },
     { path: 'interviews/bulk', element: <BulkInterviewPage /> },
     { path: 'interviews', element: <InterviewsPage /> },
