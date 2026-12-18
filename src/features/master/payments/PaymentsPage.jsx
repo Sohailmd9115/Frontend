@@ -6,7 +6,7 @@ import { useCompanyNames, usePayments, useVerifyPayment } from '@/api/masteradmi
 import { formatCurrency, formatDateTime, titleCase } from '@/utils/formatters';
 import { Modal, Page, PageHeader, Pagination, Select, StatusBadge, TD, TH, Textarea } from '../components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../components/feedback';
-import { FilterPills, FormError, LINK_BTN } from '../components/shared';
+import { FilterPills, FormError, LINK_BTN } from '../components/Shared';
 
 const PAGE_SIZE = 10;
 
