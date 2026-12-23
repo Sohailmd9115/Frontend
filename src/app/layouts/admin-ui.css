@@ -1,0 +1,94 @@
+/* Modern look and motion for the ADMIN portal only.
+   AdminLayout puts .admin-ui on <html> for that role, so dialogs in portals are covered
+   and Super Admin / Master Admin / public pages never match these rules. */
+
+/* ---------- Surfaces ---------- */
+.admin-ui [data-role='admin'].min-h-screen {
+  background:
+    radial-gradient(60rem 30rem at 100% 0%, rgba(20, 184, 166, 0.09), transparent 70%),
+    var(--background);
+}
+.admin-ui aside[aria-label='Sidebar'] {
+  background-image: linear-gradient(170deg, #134e4a 0%, #0f3b39 55%, #0b2a2b 100%);
+}
+.admin-ui header.sticky {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+}
+.admin-ui main .rounded-card {
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 30px -24px rgba(15, 118, 110, 0.45);
+}
+.admin-ui main tbody tr { transition: background-color 0.18s ease; }
+.admin-ui main tbody tr:hover { background: var(--primary-light); }
+.admin-ui main input,
+.admin-ui main select,
+.admin-ui main textarea { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+
+/* ---------- Motion (skipped when the user asks for reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* "backwards" leaves no transform behind, so fixed elements inside pages still work. */
+  .admin-ui .admin-page > main > * { animation: admin-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .admin-ui .admin-page > main > :nth-child(2) { animation-delay: 60ms; }
+  .admin-ui .admin-page > main > :nth-child(3) { animation-delay: 120ms; }
+  .admin-ui .admin-page > main > :nth-child(n + 4) { animation-delay: 180ms; }
+
+  .admin-ui aside nav li { animation: admin-slide 0.4s ease backwards; }
+  .admin-ui aside nav li:nth-child(2) { animation-delay: 40ms; }
+  .admin-ui aside nav li:nth-child(3) { animation-delay: 80ms; }
+  .admin-ui aside nav li:nth-child(4) { animation-delay: 120ms; }
+  .admin-ui aside nav li:nth-child(5) { animation-delay: 160ms; }
+  .admin-ui aside nav li:nth-child(n + 6) { animation-delay: 200ms; }
+  .admin-ui aside nav a svg { transition: transform 0.25s ease; }
+  .admin-ui aside nav a:hover svg { transform: scale(1.15) rotate(-6deg); }
+
+  .admin-ui button { transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+  .admin-ui button:not(:disabled):active { transform: scale(0.96); }
+
+  .admin-ui .admin-stat { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+  .admin-ui .admin-stat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 34px -22px rgba(15, 118, 110, 0.55);
+  }
+  .admin-ui .admin-bar { transform-origin: left; animation: admin-grow 0.8s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .admin-ui main tbody tr { animation: admin-fade 0.35s ease backwards; }
+  .admin-ui [id^='headlessui-dialog-panel'] { animation: admin-pop 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}
+
+@keyframes admin-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes admin-slide { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes admin-grow { from { transform: scaleX(0); } }
+@keyframes admin-fade { from { opacity: 0; } }
+@keyframes admin-pop { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+
+/* ---------- Color ---------- */
+.admin-ui [data-role='admin'].min-h-screen {
+  background:
+    radial-gradient(50rem 28rem at 100% 0%, rgba(139, 92, 246, 0.13), transparent 70%),
+    radial-gradient(45rem 30rem at 0% 100%, rgba(20, 184, 166, 0.14), transparent 70%),
+    var(--background);
+}
+.admin-ui header.sticky { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, #14b8a6, #3b82f6, #8b5cf6, #ec4899) 1; }
+.admin-ui main h1 {
+  width: fit-content;
+  background: linear-gradient(90deg, #0f766e, #2563eb, #7c3aed);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.admin-ui main button.bg-primary,
+.admin-ui main a.bg-primary { background-image: linear-gradient(90deg, #0f766e, #1d4ed8); }
+.admin-ui main thead { background: linear-gradient(90deg, #ccfbf1, #dbeafe, #ede9fe); }
+
+/* Cards take turns with accent colors along their top edge. */
+.admin-ui main section.rounded-card { border-top: 4px solid #14b8a6; }
+.admin-ui main section.rounded-card:nth-of-type(4n + 2) { border-top-color: #3b82f6; }
+.admin-ui main section.rounded-card:nth-of-type(4n + 3) { border-top-color: #8b5cf6; }
+.admin-ui main section.rounded-card:nth-of-type(4n) { border-top-color: #f59e0b; }
+
+/* Each sidebar icon gets its own color. */
+.admin-ui aside nav li svg { color: #5eead4; }
+.admin-ui aside nav li:nth-child(5n + 2) svg { color: #93c5fd; }
+.admin-ui aside nav li:nth-child(5n + 3) svg { color: #c4b5fd; }
+.admin-ui aside nav li:nth-child(5n + 4) svg { color: #f9a8d4; }
+.admin-ui aside nav li:nth-child(5n) svg { color: #fcd34d; }

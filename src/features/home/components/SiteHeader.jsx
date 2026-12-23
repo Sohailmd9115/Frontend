@@ -43,7 +43,7 @@ export default function SiteHeader({ onBookDemo }) {
     <header className={`hx-header ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="hx-header-bar mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
         <Link to="/" aria-label="HireIQ home">
-          <Logo inverted />
+          <Logo />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">

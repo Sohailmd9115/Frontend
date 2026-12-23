@@ -2,22 +2,12 @@ import { Bell, Briefcase, Users, Video } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useAdminDashboard } from '@/api/admin.hooks';
 import { formatDateTime, formatNumber, titleCase } from '@/utils/formatters';
-import { Card, DetailList, Page, PageHeader, StatCard } from '../../super-admin/components/ui';
+import { Card, DetailList, Page, PageHeader } from '../../super-admin/components/ui';
 import { EmptyState, ErrorState, StatsSkeleton } from '../../super-admin/components/feedback';
+import { AnimatedStat, CountBars } from './widgets';
 
 // The API sends null until there is at least one score.
 const score = (value) => (value == null ? 'No scores yet' : formatNumber(value));
-
-// { APPLIED: 1 } -> rows for DetailList
-function CountList({ counts, emptyText }) {
-  const entries = Object.entries(counts ?? {});
-  if (!entries.length) return <p className="text-sm text-ink-soft">{emptyText}</p>;
-  return (
-    <DetailList
-      items={entries.map(([key, value]) => ({ label: titleCase(key), value: formatNumber(value) }))}
-    />
-  );
-}
 
 function DashboardContent({ data }) {
   const { jobs, candidates, interviews, ai_evaluations: ai, notifications } = data;
@@ -26,21 +16,21 @@ function DashboardContent({ data }) {
   return (
     <>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Jobs" value={formatNumber(jobs.total)} Icon={Briefcase}
+        <AnimatedStat label="Jobs" value={jobs.total} Icon={Briefcase}
           hint={`${jobs.open} open, ${jobs.closed} closed, ${jobs.created_by_me} created by me`} />
-        <StatCard label="Candidates" value={formatNumber(candidates.total)} Icon={Users} />
-        <StatCard label="Interviews" value={formatNumber(interviews.total)} Icon={Video}
+        <AnimatedStat tone="blue" label="Candidates" value={candidates.total} Icon={Users} />
+        <AnimatedStat tone="violet" label="Interviews" value={interviews.total} Icon={Video}
           hint={`${interviews.completed} completed, ${interviews.scheduled} scheduled`} />
-        <StatCard label="Unread notifications" value={formatNumber(notifications.unread_count)}
+        <AnimatedStat tone="rose" label="Unread notifications" value={notifications.unread_count}
           Icon={Bell} hint={`Pending reminders: ${notifications.pending_reminders}`} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card title="Candidate status">
-          <CountList counts={candidates.status_counts} emptyText="No candidates yet." />
+          <CountBars counts={candidates.status_counts} emptyText="No candidates yet." />
         </Card>
         <Card title="Candidate decisions">
-          <CountList counts={candidates.decision_counts} emptyText="No decisions yet." />
+          <CountBars counts={candidates.decision_counts} emptyText="No decisions yet." />
         </Card>
         <Card title="Interview progress">
           <DetailList

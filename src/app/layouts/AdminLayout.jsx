@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Menu } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import Sidebar from './Sidebar';
 import { SIDEBAR_BY_ROLE } from './sidebarItems';
 import NotificationBell from '@/features/admin/notifications/NotificationBell';
+import './admin-ui.css';
 
 // Sidebar + header shell for Master Admin, Super Admin and Admin (menu depends on role).
 export default function AdminLayout() {
@@ -13,6 +14,15 @@ export default function AdminLayout() {
   const role = ROLE_CONFIG[user.role];
   const menu = SIDEBAR_BY_ROLE[user.role];
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const isAdmin = user.role === 'ADMIN';
+
+  // Switches on the styles in admin-ui.css for Admin only.
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    document.documentElement.classList.add('admin-ui');
+    return () => document.documentElement.classList.remove('admin-ui');
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -53,7 +63,10 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <Outlet />
+        {/* Keyed by path for Admin so the entrance animation replays on each page. */}
+        <div key={isAdmin ? pathname : 'static'} className="admin-page">
+          <Outlet />
+        </div>
       </div>
     </div>
   );
