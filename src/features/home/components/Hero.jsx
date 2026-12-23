@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
+import CandidateField from './CandidateField';
 import HeroRing from './HeroRing';
 import CountUp from './CountUp';
 import useSceneMotion from '../hooks/useSceneMotion';
@@ -12,6 +13,7 @@ export default function Hero({ onBookDemo }) {
   return (
     <section ref={ref} className="rd-hero">
       <div className="rd-arc" aria-hidden="true" />
+      <CandidateField />
       <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:px-6">
         <h1 className="rd-title">Meet your next hire <span>before lunch.</span></h1>
         <p className="rd-lede">
@@ -25,7 +27,7 @@ export default function Hero({ onBookDemo }) {
           <a href="#screening" className="hq-btn hq-btn-outline">Watch the screening</a>
         </div>
         <HeroRing />
-        <p className="rd-note">Drag to spin. Sample candidates, illustrative data.</p>
+        <p className="rd-note">Drag to spin, click a card to bring it forward. Sample candidates, illustrative data.</p>
         <ul className="rd-stats">
           {STATS.map(({ to, suffix, label }) => (
             <li key={label}>
