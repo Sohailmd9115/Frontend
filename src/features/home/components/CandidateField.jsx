@@ -23,7 +23,7 @@ export default function CandidateField() {
         const z = Math.sin(a) * d.r;
         const y = d.y * Math.cos(tilt) - z * Math.sin(tilt);
         const depth = d.y * Math.sin(tilt) + z * Math.cos(tilt);
-        const s = 900 / (900 + depth);
+        const s = 900 / Math.max(200, 900 + depth);
         const since = (sweep - (a % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
         const hit = d.fit && since < 1.6;
         ctx.globalAlpha = Math.max(0.08, Math.min(0.75, (s - 0.5) * 0.8)) * (hit ? 1 : 0.7);

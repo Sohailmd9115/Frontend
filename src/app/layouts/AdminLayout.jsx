@@ -1,12 +1,21 @@
+import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LogOut, Menu } from 'lucide-react';
+import { Loader2, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
 import Sidebar from './Sidebar';
 import { SIDEBAR_BY_ROLE } from './sidebarItems';
 import NotificationBell from '@/features/admin/notifications/NotificationBell';
 import './admin-ui.css';
+
+// Spinner for the content area only, so the sidebar stays put while a page downloads.
+const PageLoader = () => (
+  <div role="status" className="flex min-h-[60vh] items-center justify-center">
+    <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+    <span className="sr-only">Loading</span>
+  </div>
+);
 
 // Sidebar + header shell for Master Admin, Super Admin and Admin (menu depends on role).
 export default function AdminLayout() {
@@ -65,7 +74,9 @@ export default function AdminLayout() {
 
         {/* Keyed by path for Admin so the entrance animation replays on each page. */}
         <div key={isAdmin ? pathname : 'static'} className="admin-page">
-          <Outlet />
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>

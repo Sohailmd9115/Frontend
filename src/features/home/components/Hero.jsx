@@ -15,7 +15,7 @@ export default function Hero({ onBookDemo }) {
       <div className="rd-arc" aria-hidden="true" />
       <CandidateField />
       <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:px-6">
-        <h1 className="rd-title">Meet your next hire <span>before lunch.</span></h1>
+        <h1 className="rd-title">More candidates heard <span>Fewer hours spent.</span></h1>
         <p className="rd-lede">
           HireIQ calls, interviews and scores every candidate the same way, so your team only
           spends time on the shortlist.

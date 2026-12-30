@@ -8,6 +8,7 @@ import { formatNumber, titleCase } from '@/utils/formatters';
 import { formatUtcDateTime } from '../../super-admin/components/time';
 import { Card, DetailList, Page, PageHeader, StatCard } from '../../super-admin/components/ui';
 import { BlockSkeleton, EmptyState, ErrorState } from '../../super-admin/components/feedback';
+import { AdminLiveCall } from '../../live/LiveVideo';
 import { RECORDING } from '../../candidate/proctoring/config';
 
 // Interview Live Monitoring API Contract: GET /monitoring/active, /interviews/{id}/events and
@@ -96,6 +97,7 @@ function Detail({ interviewId, active, title }) {
           {active ? 'In progress' : 'No longer in progress'}
         </span>
       </div>
+      <AdminLiveCall interviewId={interviewId} active={active} />
       <div className="grid gap-4 sm:grid-cols-2">
         <StatCard
           label="Total events"
