@@ -3,11 +3,13 @@ import { useParams } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import { sessionApi, sessionErrorMessage } from '@/api/candidate.api';
 import useInterviewMonitoring from '../useInterviewMonitoring';
-import { PROCTORING, RECORDING } from '../proctoring/config';
+import { LIVEKIT, PROCTORING, RECORDING } from '../proctoring/config';
 import useCameraMic from '../proctoring/useCameraMic';
 import useInterviewRecorder from '../proctoring/useInterviewRecorder';
 import useRecordingUpload from '../proctoring/useRecordingUpload';
 import { CameraGate, CameraPreview, DeviceCheck, UploadStatus } from '../proctoring/ProctoringUI';
+import useLiveKitRoom from '../../live-video/useLiveKitRoom';
+import { LiveDock } from '../../live-video/LiveVideo';
 
 const utcMs = (v) => new Date(/(Z|[+-]\d\d:\d\d)$/.test(v) ? v : `${v}Z`).getTime();
 const clock = (ms) => {
@@ -101,6 +103,15 @@ export default function CandidateInterviewPage() {
   const cam = useCameraMic(PROCTORING ? report : undefined);
   const rec = useInterviewRecorder();
   const upload = useRecordingUpload(token);
+
+  // Live video: join the interview's LiveKit room while the interview runs and share the camera and
+  // microphone. The room is left as soon as the interview is submitted. A failure here never stops
+  // the interview.
+  const live = useLiveKitRoom({
+    enabled: LIVEKIT && running,
+    fetchCredentials: () => sessionApi.getLivekitToken(token),
+    stream: cam.stream,
+  });
 
   // Record while the interview runs. A new part starts if the camera comes back after an interruption.
   useEffect(() => {
@@ -226,11 +237,14 @@ export default function CandidateInterviewPage() {
   if (PROCTORING && running && !cam.stream) {
     return <Shell><CameraGate cam={cam} timer={timer} /></Shell>;
   }
-  const preview = PROCTORING && (
-    <div className="fixed bottom-4 right-4 z-10 shadow-lg">
-      <CameraPreview stream={cam.stream} recording={rec.status === 'recording'} className="h-24 w-32 sm:h-28 sm:w-40" />
-    </div>
+  const ownPreview = (
+    <CameraPreview stream={cam.stream} recording={rec.status === 'recording'} className="aspect-video w-full" />
   );
+  const preview = PROCTORING && (LIVEKIT ? (
+    <LiveDock live={live}>{ownPreview}</LiveDock>
+  ) : (
+    <div className="fixed bottom-4 right-4 z-10 w-32 shadow-lg sm:w-40">{ownPreview}</div>
+  ));
 
   if (step === 'review') {
     const missing = questions.length - filled;

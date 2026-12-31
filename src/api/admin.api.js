@@ -118,6 +118,9 @@ export const adminApi = {
   listActiveInterviews: (params = {}) => client.get(MON.active, { params: clean(params) }).then(monitorBody),
   getInterviewEvents: (interviewId) => client.get(MON.events(interviewId)).then(monitorBody),
   getInterviewSummary: (interviewId) => client.get(MON.summary(interviewId)).then(monitorBody),
+  // POST /monitoring/interviews/{id}/livekit-token (admin Bearer token, added by `client`)
+  // -> { server_url, room_name, participant_identity, participant_token, expires_in }
+  getLivekitToken: (interviewId) => client.post(MON.livekitInterview(interviewId)).then(monitorBody),
   // Recordings (admin Bearer token). The playback link is temporary, so it is fetched on demand.
   listInterviewRecordings: (interviewId) => client.get(REC.list(interviewId)).then(monitorBody),
   getRecordingPlayback: (interviewId, recordingId) =>

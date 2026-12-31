@@ -24,6 +24,9 @@ export const sessionApi = {
   // Only accepted while the interview is IN_PROGRESS (409 otherwise).
   reportEvent: (token, event) => http.post(MON.sessionEvents(token), event).then(bare),
   listEvents: (token) => http.get(MON.sessionEvents(token)).then(bare),
+  // POST /monitoring/session/{token}/livekit-token
+  // -> { server_url, room_name, participant_identity, participant_token, expires_in }
+  getLivekitToken: (token) => http.post(MON.livekitSession(token)).then(bare),
 };
 
 // Recording upload. The backend gives a pre-signed URL, the browser sends the video straight to

@@ -47,4 +47,7 @@ export const MONITORING_ENDPOINTS = {
   active: '/monitoring/active',
   events: (id) => `/monitoring/interviews/${id}/events`,
   summary: (id) => `/monitoring/interviews/${id}/summary`,
+  // LiveKit live video. Candidate: invitation token in the path. Admin: Bearer token, by interview id.
+  livekitSession: (token) => `/monitoring/session/${encodeURIComponent(token)}/livekit-token`,
+  livekitInterview: (id) => `/monitoring/interviews/${id}/livekit-token`,
 };
