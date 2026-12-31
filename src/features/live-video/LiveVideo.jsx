@@ -55,6 +55,42 @@ export function VideoTile({ participant, label, showName = true, className = '' 
   );
 }
 
+// The candidate's shared screen. Click it for full screen. Shows a note until the candidate shares.
+export function ScreenTile({ participant, className = '' }) {
+  const ref = useRef(null);
+  const track = participant.getTrackPublication(Track.Source.ScreenShare)?.track ?? null;
+  useEffect(() => {
+    const el = ref.current;
+    if (!track || !el) return undefined;
+    track.attach(el);
+    return () => {
+      track.detach(el);
+    };
+  }, [track]);
+  if (!track) {
+    return (
+      <div className={`flex aspect-video items-center justify-center rounded-lg border border-dashed border-line p-4 text-center text-sm text-ink-soft ${className}`}>
+        {labelFor(participant)} has not shared their screen yet.
+      </div>
+    );
+  }
+  return (
+    <div className={`overflow-hidden rounded-lg bg-black ${className}`}>
+      <video
+        ref={ref}
+        autoPlay
+        playsInline
+        muted
+        title="Click for full screen"
+        aria-label={`${labelFor(participant)} screen`}
+        onClick={(e) => e.currentTarget.requestFullscreen?.()}
+        className="aspect-video w-full cursor-zoom-in object-contain"
+      />
+      <p className="bg-black/60 px-2 py-1 text-xs text-white">{labelFor(participant)} screen</p>
+    </div>
+  );
+}
+
 // Plays the other people's microphones. Your own microphone is never played back.
 function AudioSink({ participant }) {
   const ref = useRef(null);
@@ -185,6 +221,11 @@ export function LiveVideoPanel({ live }) {
         <LiveControls live={live} />
       </div>
       <LiveStatus live={live} />
+      {live.remote
+        .filter((p) => p.identity.startsWith('candidate'))
+        .map((p) => (
+          <ScreenTile key={`screen-${p.identity}`} participant={p} />
+        ))}
       <div className="grid gap-3 sm:grid-cols-2">
         {live.remote.map((p) => (
           <VideoTile key={p.identity} participant={p} />

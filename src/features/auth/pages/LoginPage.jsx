@@ -3,8 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
-import AuthShell from '../components/AuthShell';
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import Logo from '@/components/common/Logo';
+import '@/styles/hq-pages.css';
+import './signin.css';
 import TextField from '../components/TextField';
 import { useAuth } from '../AuthContext';
 import { ROLE_CONFIG } from '@/utils/roles';
@@ -49,21 +51,36 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthShell
-      asideTitle="Every candidate interviewed. Every decision on record."
-      asideText="Sign in to manage jobs, interviews and results for your organization."
-    >
-      <h1 className="hq-display">Sign in</h1>
-      <p className="hq-muted mt-2">Use the email and password for your HireIQ account.</p>
-
+    <div className="hi-login">
+      <aside className="hi-visual">
+        <Link to="/" aria-label="HireIQ home" className="hi-logo"><Logo inverted /></Link>
+        <div className="hi-story">
+          <span className="hi-kicker"><i /> THE INTELLIGENCE BEHIND EVERY HIRE</span>
+          <h2>Every great hire starts with a <em>conversation.</em></h2>
+          <p>Give every candidate an opportunity to be heard. Give your team the clarity to make better hiring decisions.</p>
+        </div>
+        <div className="hi-orbit" aria-hidden="true">
+          <div className="hi-ring hi-ring-one"/><div className="hi-ring hi-ring-two"/><div className="hi-ring hi-ring-three"/>
+          <div className="hi-core"><span>H</span><small>AI INTELLIGENCE</small></div>
+          <div className="hi-float hi-float-one"><b>✳</b><span>AI interview<small>Conversation in progress</small></span><i/></div>
+          <div className="hi-float hi-float-two"><b>↗</b><span>Candidate insights<small>Structured evaluation</small></span></div>
+          <div className="hi-float hi-float-three"><b>✓</b><span>Recruiter review<small>Human decision</small></span></div>
+        </div>
+        <p className="hi-foot">© {new Date().getFullYear()} HireIQ <span>Human potential. Intelligent hiring.</span></p>
+      </aside>
+      <main className="hi-main">
+        <div className="hi-form">
+          <Link to="/" className="hi-back"><ArrowLeft size={16}/> Back to home</Link>
+          <h1>Welcome back<span>.</span></h1>
+          <p className="hi-subtitle">Sign in to your HireIQ account to continue.</p>
       {serverError && (
-        <div role="alert" className="hq-alert">
+        <div role="alert" className="hi-alert">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{serverError}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="hi-fields">
         <TextField
           label="Email"
           type="email"
@@ -83,7 +100,7 @@ export default function LoginPage() {
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
-              className="hq-icon-btn"
+              className="hi-eye"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -91,17 +108,20 @@ export default function LoginPage() {
           {...register('password')}
         />
 
-        <div className="-mt-2 text-right">
-          <Link to="/forgot-password" className="text-sm font-semibold text-[var(--hq-petrol)] hover:underline">
+        <div className="hi-forgot">
+          <Link to="/forgot-password" >
             Forgot password?
           </Link>
         </div>
 
-        <button type="submit" disabled={isSubmitting} className="hq-btn hq-btn-primary w-full">
+        <button type="submit" disabled={isSubmitting} className="hi-submit">
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {isSubmitting ? 'Signing in' : 'Sign in'}
+          {isSubmitting ? 'Signing in…' : <>Sign in <ArrowRight size={18}/></>}
         </button>
       </form>
-    </AuthShell>
+        </div>
+        <p className="hi-main-foot">Intelligent recruitment starts with better conversations.</p>
+      </main>
+    </div>
   );
 }

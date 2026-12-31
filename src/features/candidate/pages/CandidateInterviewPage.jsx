@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Button from '@/components/ui/Button';
 import { sessionApi, sessionErrorMessage } from '@/api/candidate.api';
+import useScreenShare from '../../live/useScreenShare';
 import useInterviewMonitoring from '../useInterviewMonitoring';
 import { LIVEKIT, PROCTORING, RECORDING } from '../proctoring/config';
 import useCameraMic from '../proctoring/useCameraMic';
@@ -104,13 +105,17 @@ export default function CandidateInterviewPage() {
   const rec = useInterviewRecorder();
   const upload = useRecordingUpload(token);
 
-  // Live video: join the interview's LiveKit room while the interview runs and share the camera and
-  // microphone. The room is left as soon as the interview is submitted. A failure here never stops
-  // the interview.
+  // The candidate must share their entire screen for the whole interview.
+  const screen = useScreenShare();
+
+  // Live video: join the interview's LiveKit room while the interview runs and share the camera,
+  // microphone and screen. The room is left as soon as the interview is submitted. A failure here
+  // never stops the interview.
   const live = useLiveKitRoom({
     enabled: LIVEKIT && running,
     fetchCredentials: () => sessionApi.getLivekitToken(token),
     stream: cam.stream,
+    screen: screen.stream,
   });
 
   // Record while the interview runs. A new part starts if the camera comes back after an interruption.
@@ -131,6 +136,7 @@ export default function CandidateInterviewPage() {
     (async () => {
       const parts = RECORDING ? await rec.finish() : [];
       cam.stop();
+      screen.stop();
       if (parts.length) upload.start(parts);
     })();
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -208,6 +214,8 @@ export default function CandidateInterviewPage() {
             <li>Answers are saved as you move between questions. Once you submit, you cannot change them.</li>
             <li>Stay on this page. Copying and pasting are turned off, and switching to another tab or window is not allowed.</li>
             <li>Tab switches, copy and paste attempts and connection drops are recorded and shown to the hiring team. No screenshots are collected.</li>
+            {PROCTORING && <li>An interviewer may join to watch your camera and hear your microphone live, and may speak with you.</li>}
+            {PROCTORING && <li>You must share your entire screen for the whole interview. An interviewer may watch it live. It is not recorded. Close anything private first.</li>}
             {PROCTORING && (
               <li>
                 {RECORDING
@@ -217,13 +225,21 @@ export default function CandidateInterviewPage() {
             )}
           </ul>
           {PROCTORING && <DeviceCheck cam={cam} />}
+          {PROCTORING && (
+            <div className="mt-4 text-sm">
+              {screen.stream
+                ? <p role="status" className="text-ink">Your screen is being shared.</p>
+                : <Button variant="secondary" onClick={screen.request}>Share entire screen</Button>}
+              {screen.error && <p role="alert" className="mt-2 text-error-text">{screen.error}</p>}
+            </div>
+          )}
           <label className="mt-4 flex items-start gap-2 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             I will answer on my own, without help from other people, AI tools or notes.
           </label>
           {!questions.length && <p className="mt-3 text-sm text-error-text">This interview has no questions yet. Contact the recruiter.</p>}
           {error && <p role="alert" className="mt-3 text-sm text-error-text">{error}</p>}
-          <div className="mt-6 flex justify-end"><Button onClick={begin} loading={busy} disabled={!questions.length || !agreed || (PROCTORING && cam.status !== 'ready')}>Start interview</Button></div>
+          <div className="mt-6 flex justify-end"><Button onClick={begin} loading={busy} disabled={!questions.length || !agreed || (PROCTORING && (cam.status !== 'ready' || !screen.stream))}>Start interview</Button></div>
         </Panel>
       </Shell>
     );
@@ -236,6 +252,19 @@ export default function CandidateInterviewPage() {
   // No answering without the camera: after a refresh or a lost device the candidate must turn it back on.
   if (PROCTORING && running && !cam.stream) {
     return <Shell><CameraGate cam={cam} timer={timer} /></Shell>;
+  }
+  // No answering without the screen: the candidate must share it again if sharing stops.
+  if (PROCTORING && running && !screen.stream) {
+    return (
+      <Shell>
+        <Panel>
+          <div className="flex items-center justify-between"><h1 className="text-xl font-bold text-ink">Share your screen to continue</h1>{timer}</div>
+          <p className="mt-2 text-sm text-ink-soft">Screen sharing has stopped. Share your entire screen to return to your answers.</p>
+          {screen.error && <p role="alert" className="mt-2 text-sm text-error-text">{screen.error}</p>}
+          <div className="mt-4 flex justify-end"><Button onClick={screen.request}>Share entire screen</Button></div>
+        </Panel>
+      </Shell>
+    );
   }
   const ownPreview = (
     <CameraPreview stream={cam.stream} recording={rec.status === 'recording'} className="aspect-video w-full" />

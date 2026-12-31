@@ -9,12 +9,11 @@ import {
 export const BOOK_DEMO_HREF = 'https://mail.google.com/mail/?view=cm&to=ops@arahinfotech.net&su=HireIQ%20demo%20request';
 
 export const NAV = [
-  { label: 'Platform', href: '#platform' },
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Security', href: '#security' },
+  { label: 'The problem', href: '#problem' },
+  { label: 'AI interviews', href: '#how-it-works' },
+  { label: 'Insights', href: '#reports' },
+  { label: 'Your decision', href: '#platform' },
   { label: 'Why HireIQ', href: '#why-hireiq' },
-  { label: 'Reports', href: '#reports' },
-  { label: 'FAQ', href: '#faq' },
 ];
 
 // Verify every figure below before publishing.

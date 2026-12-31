@@ -7,6 +7,7 @@ import { describeMediaError } from '../candidate/proctoring/useCameraMic';
 // Connects to the interview's LiveKit room.
 //   enabled           connect while true, disconnect when it turns false or the page closes
 //   fetchCredentials  () => Promise<{ server_url, participant_token, ... }> (candidate or admin endpoint)
+//   screen            optional MediaStream from getDisplayMedia (candidate). Published as the screen share.
 //   stream            optional MediaStream from useCameraMic (candidate). Its camera and microphone
 //                     tracks are published instead of opening the devices a second time. Leave it
 //                     undefined (interviewer) to join without publishing until a control is used.
@@ -39,7 +40,7 @@ const REFRESH_EVENTS = [
   RoomEvent.AudioPlaybackStatusChanged,
 ];
 
-export default function useLiveKitRoom({ enabled, fetchCredentials, stream }) {
+export default function useLiveKitRoom({ enabled, fetchCredentials, stream, screen }) {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [mediaError, setMediaError] = useState('');
@@ -152,6 +153,29 @@ export default function useLiveKitRoom({ enabled, fetchCredentials, stream }) {
       stale = true;
     };
   }, [stream, status, refresh]);
+
+  // Candidate: publish the shared screen. It is unpublished when the candidate stops sharing.
+  useEffect(() => {
+    const room = roomRef.current;
+    if (screen === undefined || status !== 'connected' || !room) return undefined;
+    let stale = false;
+    (async () => {
+      const me = room.localParticipant;
+      const next = screen?.getVideoTracks().find((t) => t.readyState === 'live') ?? null;
+      const pub = me.getTrackPublication(Track.Source.ScreenShare);
+      if ((pub?.track?.mediaStreamTrack ?? null) === next) return;
+      try {
+        if (pub?.track) await me.unpublishTrack(pub.track, false);
+        if (next && !stale) await me.publishTrack(new LocalVideoTrack(next), { source: Track.Source.ScreenShare });
+      } catch {
+        setMediaError('Your screen could not be shared in the live video.');
+      }
+      refresh();
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [screen, status, refresh]);
 
   // Turn the camera or microphone on or off. Asks for permission the first time (interviewer).
   const setDevice = useCallback(

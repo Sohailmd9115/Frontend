@@ -102,3 +102,45 @@
   .x-cube, .x-layer { animation: none; }
   .x-flip { transition: none; }
 }
+
+/* Candidate field and front-card highlight */
+.rd-field { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rd-card { cursor: pointer; transition: box-shadow .3s, border-color .3s; }
+.rd-card.is-front { border-color: var(--hq-petrol); box-shadow: 0 30px 60px -15px rgba(79,70,229,.6); }
+
+/* ---------- Deeper 3D ---------- */
+/* Hero: a floor running to the horizon, and an extruded headline that follows the pointer */
+.rd-hero::before { content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 520px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(79,70,229,.28) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(0deg, rgba(79,70,229,.28) 0 1px, transparent 1px 70px);
+  transform: perspective(500px) rotateX(68deg); transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 75%); mask-image: linear-gradient(transparent, #000 75%); }
+.rd-title { text-shadow: 0 1px 0 #c7d2fe, 0 2px 0 #c7d2fe, 0 3px 0 #a5b4fc, 0 4px 0 #a5b4fc, 0 5px 0 #818cf8, 0 6px 0 #818cf8, 0 20px 28px rgba(49,46,129,.3);
+  transform: perspective(800px) rotateX(calc(var(--my, 0) * -9deg)) rotateY(calc(var(--mx, 0) * 11deg)); }
+
+/* Buttons that press down */
+.hq-home .hq-btn-primary { box-shadow: 0 6px 0 #312e81, 0 16px 24px -10px rgba(49,46,129,.6); }
+.hq-home .hq-btn-primary:active { translate: 0 4px; box-shadow: 0 2px 0 #312e81; }
+
+/* Cards with real thickness */
+.x-face { box-shadow: 0 9px 0 #c7d2fe, 0 34px 40px -22px rgba(49,46,129,.55); }
+.x-back { box-shadow: 0 9px 0 #312e81; }
+.x-tile, .x-report { box-shadow: 0 10px 0 #c7d2fe, 0 45px 55px -28px rgba(49,46,129,.6); }
+.x-faq details { box-shadow: 0 6px 0 #c7d2fe; }
+
+/* Workflow: a turned staircase */
+.x-stairs li, .x-stairs li[data-in] { transform: perspective(900px) rotateY(-16deg) rotateX(9deg); transform-origin: left;
+  box-shadow: 1px 1px 0 #141138, 3px 4px 0 #141138, 6px 8px 0 #100e2e, 9px 13px 0 #0b0a24, 20px 30px 30px rgba(0,0,0,.4); }
+.x-stairs li[data-in]:hover { transform: perspective(900px) rotateY(0) translateZ(45px); }
+@media (max-width: 640px) { .x-stairs li, .x-stairs li[data-in] { transform: perspective(900px) rotateX(9deg); } }
+
+/* Scroll-driven: each block swings up out of the page. Browsers without support show it flat. */
+.x-sec { overflow: clip; } /* "hidden" would stop the scroll timeline from running */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .x-grid, .x-two, .x-faq, .x-stairs { animation: x-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 38%; }
+    .rd-canvas { animation: x-turn linear both; animation-timeline: view(); }
+  }
+}
+@keyframes x-rise { from { transform: perspective(1100px) rotateX(32deg) scale(.86); } to { transform: perspective(1100px) rotateX(0) scale(1); } }
+@keyframes x-turn { from { transform: perspective(900px) rotateY(-35deg) rotateX(14deg); } to { transform: perspective(900px) rotateY(30deg) rotateX(-6deg); } }
